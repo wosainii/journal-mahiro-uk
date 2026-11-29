@@ -45,7 +45,7 @@
     {
       "binding": "DB",
       "database_name": "oyama-journal",
-      "database_id": "0dfe8b13-4613-4736-9fd7-e4ea38b1f2b7",
+      "database_id": "09f4f856-c573-4ef3-8056-bf03c556160e",
       "migrations_dir": "migrations"
     }
   ],
@@ -66,9 +66,7 @@
   // Every address the site answers on. Cloudflare makes the DNS records and
   // the certificates for these itself.
   "routes": [
-    { "pattern": "journal.mahiro.uk", "custom_domain": true },
-    { "pattern": "n55.mahiro.uk", "custom_domain": true },
-    { "pattern": "od.mahiro.uk", "custom_domain": true },
-    { "pattern": "trip.mahiro.uk", "custom_domain": true }
+    { "pattern": "www.odyama.top", "custom_domain": true },
+    { "pattern": "odyama.top", "custom_domain": true },
   ]
 }
