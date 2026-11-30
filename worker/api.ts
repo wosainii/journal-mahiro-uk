@@ -603,6 +603,9 @@ export async function handleApi(request: Request, env: ApiEnv): Promise<Response
         // A night shared with a link. Neither side needs an account.
         if (path === '/api/watch' || path.startsWith('/api/watch/')) return await watchRoute(db, env, request, path, method);
 
+        // Lollipops for 寻寻: one count, shared by everyone.
+        if (path === '/api/lollipop') return await lollipopRoute(db, env, request, method);
+
         // Everything after this is for a signed-in device.
         if (!path.startsWith('/api/')) return fail('NOT_FOUND', 'Not found.', 404);
         const me = await signedIn(db, request);
@@ -818,6 +821,60 @@ export async function handleApi(request: Request, env: ApiEnv): Promise<Response
  *  never sent, so all it can do is keep the copy and hand it over. Only the
  *  device with the token can replace or end it; anyone with the id can
  *  read the sealed copy, which says nothing without the key. */
+/* ── lollipops ──────────────────────────────────────────────────────── */
+
+/** The row the count is kept in. Started again from 0 on 2026-11-30, at the
+ *  owner's ask: the earlier count stays in its old row, 'xunxun', unused. */
+const LOLLIPOP_ROW = 'xunxun:2';
+let giftsReady = false;
+
+/** The day a lollipop counts for, in Singapore time (UTC+8), the owner's. */
+const giftDay = (ms = Date.now()) => new Date(ms + 8 * 3600_000).toISOString().slice(0, 10);
+
+/** Who is giving: the account when signed in, otherwise the connection,
+ *  kept only as a hash salted with the day so it can't be read back to an
+ *  address or followed from one day to the next. */
+async function giver(db: D1Database, request: Request, day: string): Promise<string> {
+    const me = await signedIn(db, request);
+    if (me) return `u:${me.user.id}`;
+    return `ip:${b64url(await sha256(utf8(`lollipop:${day}:${ipOf(request)}`))).slice(0, 22)}`;
+}
+
+/** GET is the count and whether this giver has given today; POST gives one,
+ *  at most one a day for each giver, and answers the same. */
+async function lollipopRoute(db: D1Database, env: ApiEnv, request: Request, method: string): Promise<Response> {
+    if (!giftsReady) {
+        await db.batch([
+            db.prepare('CREATE TABLE IF NOT EXISTS gifts (id TEXT PRIMARY KEY, count INTEGER NOT NULL DEFAULT 0)'),
+            db.prepare('CREATE TABLE IF NOT EXISTS gift_days (day TEXT NOT NULL, giver TEXT NOT NULL, PRIMARY KEY (day, giver))'),
+        ]);
+        giftsReady = true;
+    }
+    const day = giftDay();
+    const count = async () => (await db.prepare('SELECT count FROM gifts WHERE id = ?').bind(LOLLIPOP_ROW).first<{ count: number }>())?.count ?? 0;
+
+    if (method === 'GET') {
+        const who = await giver(db, request, day);
+        const given = await db.prepare('SELECT 1 AS x FROM gift_days WHERE day = ? AND giver = ?').bind(day, who).first();
+        return ok({ count: await count(), given: !!given, day });
+    }
+    if (method === 'POST') {
+        if (!(await allowed(env.RL_SYNC, `lollipop:${ipOf(request)}`))) return TOO_MANY();
+        const who = await giver(db, request, day);
+        const made = await db.prepare('INSERT OR IGNORE INTO gift_days (day, giver) VALUES (?, ?)').bind(day, who).run();
+        const added = !!made.meta?.changes;
+        if (added) {
+            await db.batch([
+                db.prepare("INSERT INTO gifts (id, count) VALUES (?, 1) ON CONFLICT(id) DO UPDATE SET count = count + 1").bind(LOLLIPOP_ROW),
+                // Yesterday is all a day needs to look back on.
+                db.prepare('DELETE FROM gift_days WHERE day < ?').bind(giftDay(Date.now() - 2 * 86400_000)),
+            ]);
+        }
+        return ok({ count: await count(), given: true, added, day });
+    }
+    return fail('NOT_FOUND', 'Not found.', 404);
+}
+
 async function watchRoute(db: D1Database, env: ApiEnv, request: Request, path: string, method: string): Promise<Response> {
     const ip = ipOf(request);
     const t = now();
