@@ -119,6 +119,13 @@ export interface DurationRow {
    *  two to four hours after), as the reference profiles give them, not
    *  lengths of one phase after another. */
   elapsed?: boolean;
+  /** Where a row not from PsychonautWiki or TripSit comes from: the
+   *  Wikipedia infobox (scripts/infobox-durations.mjs) or a manual source. */
+  source?: { name: string; url: string };
+  /** The elimination half-life, where nothing times the effects: the row is
+   *  drawn as the level in the body falling (`halfLifeCourse`), and `peak`,
+   *  if given, is when the level is highest (Tmax). */
+  halfLife?: string;
 }
 
 export type ComboStatus = 'Dangerous' | 'Unsafe' | 'Caution' | 'Synergy' | 'Low risk' | 'Decrease';
@@ -131,8 +138,9 @@ export interface Combination {
    *  written by hand for an entry no source covers (metformin). */
   ai?: true;
   /** The source a pair written by hand is from (estradiol valerate's,
-   *  MtF.wiki; avizafone's, the French label it has). */
-  from?: 'MtF.wiki' | 'ANSM';
+   *  MtF.wiki; avizafone's, the French label it has; chlorphenamine's,
+   *  its US over-the-counter label). */
+  from?: 'MtF.wiki' | 'ANSM' | 'FDA label';
 }
 
 /** A few sentences quoted from an article, and where they are in it. */
@@ -485,6 +493,22 @@ export function convertAmount(value: number, from: string, to: string, kg?: numb
   const f = MASS[a];
   const t = MASS[b];
   return f && t ? (value * f) / t : null;
+}
+
+/** A logged amount as it's read: whole from 100, one decimal from 1 (a
+ *  tablet's share of 41.6667 is 41.7), two below that (0.25). */
+export function fmtDose(n: number): string {
+  const places = n >= 100 ? 0 : n >= 1 ? 1 : 2;
+  const f = 10 ** places;
+  return String(Math.round(n * f) / f);
+}
+
+/** A unit as the page's language says it: 片, not tabs. */
+export const unitText = (u: string) => tr(u, undefined, 'unit');
+
+/** A logged dose's amount, "~41.7 mg", "2 片", or that it isn't known. */
+export function doseText(i: { dose: number | null; unit: string; estimate?: boolean }): string {
+  return i.dose == null ? tr('amount unknown') : `${i.estimate ? '~' : ''}${fmtDose(i.dose)} ${unitText(i.unit)}`;
 }
 
 /** "1.6", "0.42", "1,050": an amount as it reads best. */

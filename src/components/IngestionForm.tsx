@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { loadCombos, loadDetail, search, type ComboMatrix, type Detail, type DoseRow, type IndexEntry, convertAmount, fmtAmount, isPerKg, nameOf } from '../lib/data';
+import { loadCombos, loadDetail, search, type ComboMatrix, type Detail, type DoseRow, type IndexEntry, convertAmount, doseText as amountText, fmtAmount, fmtDose, isPerKg, nameOf, unitText } from '../lib/data';
 import { SESSION_GAP, sessionsOf, useJournal, type Ingestion, type Prefill } from '../lib/journal';
 import { RANK, VERDICT, checkPair, type PairResult } from '../lib/mix';
 import { courseFor, formatMinutes } from '../lib/time';
@@ -22,6 +22,7 @@ import { ClockDial } from './ClockDial';
 import { headerAction, headerActionAccent } from './PageHeader';
 import { LINGER_DAYS, PARACETAMOL, PARACETAMOL_DAY_MG, PARACETAMOL_SOURCE, lastNightOf, lastTime, lingering, nightTotal, paracetamolMg, sessionOver } from '../lib/advice';
 import { medicinesOf, productsOf, usePerson } from '../lib/person';
+import { knownWhat, searchKnownProducts } from '../lib/products';
 import { LastTimeNote, gramsText } from './JournalNotes';
 import { Link } from './Link';
 import { useFeatures } from '../lib/features';
@@ -298,7 +299,7 @@ export function IngestionForm({
             // any route lasts, and the warning says so.
             const c = courseFor(detail?.durationRows, same.route);
             const still = c && ago < c.course.over;
-            const amount = same.dose != null ? ` (${same.dose} ${same.unit})` : '';
+            const amount = same.dose != null ? ` (${amountText(same)})` : '';
             out.push({
                 key: 'redose',
                 tone: 'warning',
@@ -318,17 +319,21 @@ export function IngestionForm({
             seen.add(other.id);
             pairs.push(checkPair(entry, other, detail ?? undefined, others[other.id], matrix));
         }
-        pairs
-            .filter(p => RANK[p.verdict] >= RANK.Caution)
-            .sort((a, b) => RANK[b.verdict] - RANK[a.verdict])
-            .forEach(p => {
-                const v = VERDICT[p.verdict];
-                out.push({
-                    key: p.b.id,
-                    tone: v.tone === 'danger' ? 'danger' : 'warning',
-                    text: tr('{0} with {1}, taken in the last 24 hours. {2}', { 0: tr(v.label), 1: nameOf(p.b), 2: tr(v.meaning) }),
-                });
+        // One line for each verdict, naming everything it holds: five things
+        // that each want care are one warning, not five saying the same.
+        const byVerdict = (ps: PairResult[]) => {
+            const m = new Map<PairResult['verdict'], PairResult[]>();
+            for (const p of [...ps].sort((a, b) => RANK[b.verdict] - RANK[a.verdict])) m.set(p.verdict, [...(m.get(p.verdict) ?? []), p]);
+            return [...m.entries()];
+        };
+        byVerdict(pairs.filter(p => RANK[p.verdict] >= RANK.Caution)).forEach(([k, ps]) => {
+            const v = VERDICT[k];
+            out.push({
+                key: `24h-${k}`,
+                tone: v.tone === 'danger' ? 'danger' : 'warning',
+                text: tr('{0} with {1}, taken in the last 24 hours. {2}', { 0: tr(v.label), 1: phraseList(ps.map(p => nameOf(p.b))), 2: tr(v.meaning) }),
             });
+        });
         // A medicine taken every day counts as taken today. Then what was
         // logged days ago and may still be at work.
         const further: { p: PairResult; ago?: number }[] = [];
@@ -470,7 +475,7 @@ export function IngestionForm({
                                         {l.last.dose != null && (
                                             <span className="font-normal tabular-nums text-[var(--text-muted)]">
                                                 {l.last.estimate ? '~' : ''}
-                                                {fmtAmount(l.last.dose)} {l.last.unit}
+                                                {fmtDose(l.last.dose)} {unitText(l.last.unit)}
                                             </span>
                                         )}
                                     </button>
@@ -485,6 +490,22 @@ export function IngestionForm({
                         {isCareSearch(q) && <CareNote q={q} />}
                         {q.trim() && (
                             <div className="mt-2 flex flex-col">
+                                {/* A box the site knows (lib/products.ts), opened in the product form. */}
+                                {onProduct &&
+                                    feat.on('products') &&
+                                    searchKnownProducts(q).map(p => (
+                                        <button
+                                            type="button"
+                                            key={p.id}
+                                            className="flex items-center gap-3 py-2 text-start rounded-[var(--radius-md)] hover:bg-[var(--surface-hover)] -mx-2 px-2"
+                                            onClick={() => onProduct(`known:${p.id}`)}
+                                        >
+                                            <span className="flex-1 min-w-0 text-sm text-[var(--text)]">
+                                                {p.name}
+                                                <span className="block text-xs text-[var(--text-muted)]">{knownWhat(p)}</span>
+                                            </span>
+                                        </button>
+                                    ))}
                                 {hits.map(h => (
                                     <button
                                         type="button"

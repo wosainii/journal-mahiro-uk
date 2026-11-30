@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { sessionEnd, sessionOver } from '../lib/advice';
-import { loadCombos, loadDetail, type ComboMatrix, type Detail, type IndexEntry, convertAmount, nameOf as shownName } from '../lib/data';
+import { loadCombos, loadDetail, type ComboMatrix, type Detail, type IndexEntry, convertAmount, doseText, fmtDose, unitText, nameOf as shownName } from '../lib/data';
 import { wordingOf } from '../lib/wording';
 import {
     RATINGS,
@@ -19,7 +19,7 @@ import { RANK, VERDICT, checkPair, type PairResult } from '../lib/mix';
 import { go, useOpenedFromLink } from '../lib/router';
 import { useAccount } from '../lib/account';
 import { isHrt, sparkleFrom, toast } from '../lib/eggs';
-import { courseOf, formatMinutes } from '../lib/time';
+import { courseFor, formatMinutes } from '../lib/time';
 import Doodle from '../components/Doodle';
 import { WeightLog } from '../components/WeightLog';
 import { IngestionForm } from '../components/IngestionForm';
@@ -35,8 +35,9 @@ import Segmented from '../components/Segmented';
 import Tabs, { useSwitchAnimation } from '../components/Tabs';
 import { StackedBars, type Bucket } from '../components/StackedBars';
 import { AlcoholLine } from '../components/AlcoholLine';
+import { ShowMore } from '../components/ShowMore';
 import { KeepNote } from '../components/KeepNote';
-import { SessionChart, loadName, whereEach, type ChartDose } from '../components/SessionChart';
+import { LoadSwatch, SessionChart, SessionChartLarge, loadColor, loadName, whereEach, type ChartDose } from '../components/SessionChart';
 import { loadKindOf, loads, stacks } from '../lib/curve';
 import { ToleranceChart } from '../components/ToleranceChart';
 import { SessionMark } from '../components/SessionMark';
@@ -96,9 +97,8 @@ export function since(t: number, now: number) {
     return m < 60 * 48 ? formatMinutes(m) : tr('{0} days', { 0: Math.round(m / 1440) });
 }
 
-const fmtDose = (n: number) => (n >= 100 ? String(Math.round(n)) : String(Math.round(n * 100) / 100));
-const amountOf = (i: Ingestion) =>
-    i.dose == null ? (tr('amount unknown')) : `${i.estimate ? '~' : ''}${fmtDose(i.dose)} ${i.unit}`;
+const unitOf = unitText;
+const amountOf = (i: Ingestion) => doseText(i);
 
 /** Ticks every minute, so "now" and "2 h ago" stay true while the page is
  *  open, and catches up at once when the page comes back into view. */
@@ -134,10 +134,15 @@ export function useDetails(ingestions: Ingestion[], byId: Map<string, IndexEntry
 /** Whether the app is in its dark theme just now: a picture is drawn in the theme it's made in. */
 const dark = () => typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
 
+/** Timed only by its half-life: its times are the level's, estimated. */
+const halfLifeOnly = (d?: Detail) => !!d?.durationRows.length && d.durationRows.every(r => r.halfLife);
+
 export function chartDoses(s: Session, details: Record<string, Detail>, colors: (id: string) => string): ChartDose[] {
     return s.ingestions.map(i => {
         const d = details[i.substance];
-        const course = courseOf(d?.durationRows.find(r => r.roa === i.route) ?? (d?.durationRows.length === 1 ? d.durationRows[0] : undefined));
+        // Its own route's, or the longest any route lasts (a General row, or
+        // the infobox's Oral row for a dose logged another way).
+        const course = courseFor(d?.durationRows, i.route)?.course ?? null;
         const row = d?.doseRows.find(r => r.roa === i.route);
         const common = row?.segments?.common;
         // In the row's own unit: 0.1 mg of LSD is 100 µg against its µg doses.
@@ -174,12 +179,20 @@ function DoseRow({
     byId,
     open,
     onToggle,
+    color,
+    inProduct = false,
+    status,
 }: {
     i: Ingestion;
     index: IndexEntry[] | null;
     byId: Map<string, IndexEntry>;
     open: boolean;
     onToggle: () => void;
+    color: string;
+    /** One ingredient of a product: the product's header says how, when and what. */
+    inProduct?: boolean;
+    /** Where this substance is now, in a session still going. */
+    status?: { phase: string; end: number; over: boolean };
 }) {
     const { update, remove } = useJournal();
     const entry = byId.get(i.substance);
@@ -189,20 +202,31 @@ function DoseRow({
                 type="button"
                 onClick={onToggle}
                 aria-expanded={open}
-                className={`w-[calc(100%+1rem)] -mx-2 px-2 py-3 flex items-center gap-3 text-start rounded-[var(--radius-md)] hover:bg-[var(--surface-hover)] ${open ? 'bg-[var(--surface-hover)]' : ''}`}
+                className={`${rowBleed} ${inProduct ? 'min-h-10 py-2' : 'min-h-14 py-3'} flex items-start gap-3 text-start ${open ? 'bg-[var(--surface-hover)]' : ''}`}
             >
+                {/* Its curve's colour: which line on the chart above is this one. */}
+                <span className="mt-[0.4375rem] size-2.5 shrink-0 rounded-full" style={{ background: color }} aria-hidden="true" />
                 <span className="flex-1 min-w-0">
-                    <span className="flex items-baseline justify-between gap-3">
-                        <span className={`text-sm font-medium ${on} [overflow-wrap:anywhere]`}>{(entry && shownName(entry)) || i.name}</span>
-                        <span className={`text-xs tabular-nums ${muted} shrink-0`}>{clock(i.time)}</span>
-                    </span>
-                    <span className={`mt-0.5 flex flex-wrap items-baseline gap-x-3 text-xs tabular-nums ${muted}`}>
-                        <span className={i.dose != null ? `${on} font-medium` : ''}>{amountOf(i)}</span>
-                        <span>{roaName(i.route)}</span>
-                        {i.note && <span className="truncate max-w-[14rem]">{i.note}</span>}
-                    </span>
+                    <span className={`block text-sm ${inProduct ? '' : 'font-medium'} ${on} [overflow-wrap:anywhere]`}>{(entry && shownName(entry)) || i.name}</span>
+                    {/* Where it is now, in its curve's colour: the chart's reading, in words. */}
+                    {status && (
+                        <span
+                            className={`mt-1 inline-block rounded-full px-2 py-px text-xs tabular-nums ${status.over ? muted : on}`}
+                            style={{ background: status.over ? 'var(--surface-muted)' : `color-mix(in oklch, ${color} 16%, transparent)` }}
+                        >
+                            {status.over ? tr('over') : tr('{0}, until about {1}', { 0: status.phase, 1: clock(status.end) })}
+                        </span>
+                    )}
+                    {!inProduct && (
+                        <span className={`mt-1 flex flex-wrap items-baseline gap-x-2.5 text-xs tabular-nums ${muted}`}>
+                            <span>{clock(i.time)}</span>
+                            <span>{roaName(i.route)}</span>
+                            {i.note && <span className="truncate max-w-[14rem]">{i.note}</span>}
+                        </span>
+                    )}
                 </span>
-                <ChevronDown size={16} className={`chev ${muted} shrink-0 ${open ? 'rotate-180' : ''}`} />
+                <span className={`shrink-0 text-sm tabular-nums ${i.dose != null ? `${on} font-medium` : muted}`}>{amountOf(i)}</span>
+                <ChevronDown size={16} className={`chev ${muted} mt-0.5 shrink-0 ${open ? 'rotate-180' : ''}`} />
             </button>
             <div className="disclosure disclosure-bleed" data-open={open} {...(open ? {} : { inert: '' })}>
                 <div className="disclosure-inner">
@@ -237,12 +261,79 @@ function DoseRow({
     );
 }
 
+/** A session's doses, the latest first. The ingredients of one product
+ *  taken at once (logged together, with the product as their note) sit
+ *  under one heading that says how much of it, when and how, instead of
+ *  each row saying it again. */
+function DoseList({
+    doses,
+    index,
+    byId,
+    openRow,
+    setOpenRow,
+    color,
+    statuses,
+}: {
+    doses: Ingestion[];
+    index: IndexEntry[] | null;
+    byId: Map<string, IndexEntry>;
+    openRow: string | null;
+    setOpenRow: (f: (o: string | null) => string | null) => void;
+    color: (x: string) => string;
+    /** Each substance's place on its course, by id: given while the session is going. */
+    statuses?: Map<string, { phase: string; end: number; over: boolean }>;
+}) {
+    const groups: Ingestion[][] = [];
+    for (const i of [...doses].sort((a, b) => b.time - a.time)) {
+        const last = groups[groups.length - 1];
+        const head = last?.[0];
+        if (head && i.note && head.note === i.note && head.route === i.route && Math.abs(head.time - i.time) < 60_000) last.push(i);
+        else groups.push([i]);
+    }
+    const row = (i: Ingestion, inProduct = false) => (
+        <DoseRow
+            key={i.id}
+            i={i}
+            index={index}
+            byId={byId}
+            color={color(i.substance)}
+            inProduct={inProduct}
+            status={statuses?.get(i.substance)}
+            open={openRow === i.id}
+            onToggle={() => setOpenRow(o => (o === i.id ? null : i.id))}
+        />
+    );
+    return (
+        <div className="settings-section">
+            {groups.map(g =>
+                g.length === 1 ? (
+                    row(g[0])
+                ) : (
+                    <div key={g[0].id} className="pt-2 pb-1.5">
+                        {/* The product, on the same line as the names under it start. */}
+                        <div className="flex items-baseline justify-between gap-3 ps-[1.375rem] pe-7 pb-0.5">
+                            <span className={`text-sm font-medium ${on} [overflow-wrap:anywhere]`}>{g[0].note}</span>
+                            <span className={`shrink-0 text-xs tabular-nums ${muted}`}>
+                                {clock(Math.min(...g.map(i => i.time)))}&ensp;{roaName(g[0].route)}
+                            </span>
+                        </div>
+                        {[...g].sort((a, b) => a.time - b.time).map(i => row(i, true))}
+                    </div>
+                ),
+            )}
+        </div>
+    );
+}
+
 /* ── what a session holds that doesn't mix ──────────────────────────── */
 
 export function Interactions({ pairs }: { pairs: PairResult[] }) {
     const shown = pairs.filter(p => p.verdict !== 'Unknown' || pairs.length <= 3);
     if (!shown.length) return null;
-    return (
+    // What each verdict means, said once under the list, not on every row.
+    const verdicts = [...new Set(shown.map(p => p.verdict))];
+    const worst = VERDICT[shown[0].verdict];
+    const list = (
         <div className="settings-section">
             {shown.map(p => {
                 const v = VERDICT[p.verdict];
@@ -250,21 +341,45 @@ export function Interactions({ pairs }: { pairs: PairResult[] }) {
                     <Link
                         key={`${p.a.id}+${p.b.id}`}
                         to={{ page: 'mix', ids: [p.a.id, p.b.id] }}
-                        className={`w-full min-h-12 flex items-center gap-3 py-2.5 text-start no-underline ${rowBleed}`}
+                        className={`w-full min-h-11 flex items-center gap-3 py-2 text-start no-underline ${rowBleed}`}
                     >
-                        <span className="flex-1 min-w-0">
-                            <span className={`block text-sm ${on}`}>
-                                {shownName(p.a)} + {shownName(p.b)}
-                            </span>
-                            <span className={`block text-xs ${muted} mt-0.5`}>{tr(v.meaning)}</span>
+                        <span className={`flex-1 min-w-0 text-sm ${on}`}>
+                            {shownName(p.a)} + {shownName(p.b)}
                         </span>
                         <span className={`text-sm font-semibold shrink-0 ${TONE_TEXT[v.tone]}`}>{tr(v.label)}</span>
                         <ChevronRight size={16} className={`${muted} shrink-0 opacity-70`} />
                     </Link>
                 );
             })}
-            <p className={`pt-2 text-xs ${muted}`}>{tr('Every combination in this session, most serious first.')}</p>
+            <div className={`pt-2 space-y-1 text-xs ${muted}`}>
+                {verdicts.map(k => (
+                    <p key={k}>
+                        <span className={`font-medium ${TONE_TEXT[VERDICT[k].tone]}`}>{tr(VERDICT[k].label)}</span>
+                        {tr(': ')}
+                        {tr(VERDICT[k].meaning)}
+                    </p>
+                ))}
+                <p>{tr('Every combination in this session, most serious first.')}</p>
+            </div>
         </div>
+    );
+    // Two at most read at a glance; more fold into one line.
+    if (shown.length <= 2) return list;
+    const names = [...new Map(shown.flatMap(p => [p.a, p.b]).map(e => [e.id, shownName(e)])).values()];
+    return (
+        <ShowMore
+            summary={
+                <>
+                    <span className="flex-1 min-w-0">
+                        <span className={`block text-sm ${on}`}>{tr('{0} combinations', { 0: shown.length })}</span>
+                        <span className={`block text-xs ${muted} mt-0.5 truncate`}>{andList(names)}</span>
+                    </span>
+                    <span className={`text-sm font-semibold shrink-0 ${TONE_TEXT[worst.tone]}`}>{tr(worst.label)}</span>
+                </>
+            }
+        >
+            <div className="pb-2">{list}</div>
+        </ShowMore>
     );
 }
 
@@ -321,16 +436,30 @@ export function ChartCaption({ doses, now }: { doses: ChartDose[]; now: number }
         d,
         text: over ? tr('{0} is over', { 0: d.label ?? '' }) : tr('{0}: {1}, ends around {2}', { 0: d.label ?? '', 1: phase, 2: clock(end) }),
     }));
+    const going = whereEach(doses, now).filter(w => !w.over);
+    const last = going.length ? Math.max(...going.map(w => w.end)) : null;
     return (
-        <div className="mt-1">
+        <ShowMore
+            summary={
+                <span className={`flex-1 min-w-0 text-sm ${on}`}>
+                    {last != null ? tr('{0} at work, the last until about {1}', { 0: going.length, 1: clock(last) }) : tr('All of it is over')}
+                </span>
+            }
+        >
+        <div className="pb-3">
             {lines.map(({ d, text }) => (
-                <p key={d.id} className={`text-sm ${on}`}>
-                    {text}
+                <p key={d.id} className={`flex items-baseline gap-2 text-sm ${on}`}>
+                    {/* Its curve's colour, as in the dose list: which line is which. */}
+                    <span className="size-2 shrink-0 translate-y-[-0.1em] rounded-full" style={{ background: d.color }} aria-hidden="true" />
+                    <span>{text}</span>
                 </p>
             ))}
             {together && loads(doses).map(l => (
                 <p key={l.kind} className={`text-sm ${on} mt-1`}>
-                    {tr('{0}, dashed: ', { 0: loadName(l.kind) })}
+                    <LoadSwatch kind={l.kind} />{' '}
+                    <span className="font-medium" style={{ color: loadColor(l.kind) }}>
+                        {tr('{0}, dashed: ', { 0: loadName(l.kind) })}
+                    </span>
                     {l.kind === 'depressant'
                         ? tr('each against its own common dose, added up. Together they slow breathing more than any one curve shows.')
                         : tr('each against its own common dose, added up. Together they push the heart harder than any one curve shows.')}
@@ -350,6 +479,7 @@ export function ChartCaption({ doses, now }: { doses: ChartDose[]; now: number }
                 {tr('Curve height shows strength relative to the peak. Times are estimates based on typical durations and may differ for you.')}
             </p>
         </div>
+        </ShowMore>
     );
 }
 
@@ -558,7 +688,7 @@ function JournalHome({ index, byId, view }: { index: IndexEntry[] | null; byId: 
                                     {/* Thinking of adding something: check it against what's already in. */}
                                     <Link
                                         to={{ page: 'mix', ids: substancesOf(live).filter(x => byId.has(x)) }}
-                                        className={`${headerActionAccent} tap-target -ms-2.5 mt-2 no-underline`}
+                                        className={`${headerActionAccent} tap-target -ms-2.5 !h-auto min-h-8 py-1 mt-2 no-underline`}
                                     >
                                         {tr('See the risks of mixing with {0}', { 0: andList(substancesOf(live).map(x => nameOf(x, live, byId))) })}
                                         <ChevronRight size={15} />
@@ -566,7 +696,7 @@ function JournalHome({ index, byId, view }: { index: IndexEntry[] | null; byId: 
                                     {/* The same night on one calm screen, large, for the hours it lasts. */}
                                     {nowOn && (
                                         <p className="mt-1">
-                                            <Link to={{ page: 'now' }} className={`${headerActionAccent} tap-target -ms-2.5 no-underline`}>
+                                            <Link to={{ page: 'now' }} className={`${headerActionAccent} tap-target -ms-2.5 !h-auto min-h-8 py-1 no-underline`}>
                                                 {tr('Show this session full screen, for others to see or to do more')}
                                                 <ChevronRight size={15} />
                                             </Link>
@@ -578,7 +708,7 @@ function JournalHome({ index, byId, view }: { index: IndexEntry[] | null; byId: 
                                         <p className="mt-1">
                                             <Link
                                                 to={{ page: 'journal', session: live.id }}
-                                                className={`${headerActionAccent} tap-target -ms-2.5 no-underline`}
+                                                className={`${headerActionAccent} tap-target -ms-2.5 !h-auto min-h-8 py-1 no-underline`}
                                                 onClick={() => {
                                                     openAtShare = true;
                                                 }}
@@ -633,7 +763,16 @@ function SessionPage({ id, index, byId }: { id: string; index: IndexEntry[] | nu
     const { data, add, setMeta } = useJournal();
     const now = useNow();
     const sessions = useMemo(() => sessionsOf(data.ingestions), [data.ingestions]);
-    const s = sessions.find(x => x.id === id || x.ingestions.some(i => i.id === id));
+    // Its doses as last seen: when the dose its address names is deleted, the
+    // page follows the rest of them rather than saying the session is gone.
+    const seen = useRef<string[]>([]);
+    const s =
+        sessions.find(x => x.id === id || x.ingestions.some(i => i.id === id)) ??
+        sessions.find(x => x.ingestions.some(i => seen.current.includes(i.id)));
+    if (s) seen.current = s.ingestions.map(i => i.id);
+    useEffect(() => {
+        if (s && !s.ingestions.some(i => i.id === id)) go({ page: 'journal', session: s.id }, { replace: true });
+    }, [s, id]);
     const meta = (s && data.meta?.[s.id]) || {};
     const details = useDetails(s ? s.ingestions : [], byId);
     // Every dose that may still leave tolerance at the session: up to its
@@ -717,7 +856,7 @@ function SessionPage({ id, index, byId }: { id: string; index: IndexEntry[] | nu
                     id: i.substance,
                     name: nameOf(i.substance, i.name),
                     color: color(i.substance),
-                    total: t && t.sum && !t.mixed ? `${fmtDose(t.sum)} ${t.unit}` : undefined,
+                    total: t && t.sum && !t.mixed ? `${fmtDose(t.sum)} ${unitOf(t.unit)}` : undefined,
                     route: routes.length === 1 ? roaName(routes[0]) : undefined,
                     doses: own.map(x => `${clock(x.time)} ${amountOf(x)}`.trim()),
                     words:
@@ -725,7 +864,9 @@ function SessionPage({ id, index, byId }: { id: string; index: IndexEntry[] | nu
                             ? { peak: tr('Most absorbed'), over: tr('Mostly passed by') }
                             : wordingOf(details[i.substance]) === 'sugar'
                               ? { peak: tr('Blood sugar highest'), over: tr('Mostly back down by') }
-                              : undefined,
+                              : halfLifeOnly(details[i.substance])
+                                ? { peak: tr('Highest level (from half-life)'), over: tr('Mostly cleared by (from half-life)') }
+                                : undefined,
                 };
             });
         const bad = pairsOf(s, byId, details, matrix).filter(p => RANK[p.verdict] >= RANK.Caution);
@@ -850,26 +991,58 @@ function SessionPage({ id, index, byId }: { id: string; index: IndexEntry[] | nu
                 </div>
 
                 <input
-                    className={`input-base w-full mb-5 text-base font-medium ${meta.title ? 'is-inked' : ''}`}
+                    className={`input-base w-full mb-4 text-base font-medium ${meta.title ? 'is-inked' : ''}`}
                     placeholder={tr('Name this session')}
                     aria-label={tr('Session name')}
                     value={meta.title ?? ''}
                     onChange={e => setMeta(s.id, { title: e.target.value })}
                 />
 
-                <SessionChart doses={chartDoses(s, details, color)} now={now} />
-                <AlcoholLine s={s} now={now} />
-                <ParacetamolLine doses={s.ingestions} now={now} />
+                {/* The night itself first: drawn large, and over the whole screen on a tap. */}
+                <SessionChartLarge doses={chartDoses(s, details, color)} now={now} title={meta.title || dayLabel(s.start)}>
+                    <AlcoholLine s={s} now={now} />
+                    <ParacetamolLine doses={s.ingestions} now={now} />
+                </SessionChartLarge>
 
-                {/* The session going on, shared with someone trusted: start, send
-                    the link again, how often to check in, or stop. */}
-                {live && (
-                    <div ref={shareBox} className="scroll-mt-24">
-                        <ShareNight byId={byId} />
+                {/* What was taken and the tolerance it leaves come next. */}
+                <section className="mt-8">
+                    <h2 className="group-heading mb-1">{tr('Doses')}</h2>
+                    <DoseList
+                        doses={s.ingestions}
+                        index={index}
+                        byId={byId}
+                        openRow={openRow}
+                        setOpenRow={setOpenRow}
+                        color={color}
+                        statuses={live ? new Map(whereEach(chartDoses(s, details, color), now).map(w => [w.d.group ?? w.d.id, w])) : undefined}
+                    />
+                </section>
+
+                <section className="mt-8">
+                    <div className="flex items-center justify-between gap-3 mb-3">
+                        <h2 className="group-heading">{tr('Tolerance')}</h2>
+                        <Segmented
+                            aria-label={tr('Over', undefined, 'range')}
+                            options={[
+                                { id: '30', label: tr('30 days') },
+                                { id: '90', label: tr('90 days') },
+                            ]}
+                            value={tolDays}
+                            onChange={setTolDays}
+                        />
                     </div>
-                )}
+                    <ToleranceChart
+                        doses={before}
+                        details={tolDetails}
+                        here={s.end}
+                        now={now}
+                        days={Number(tolDays)}
+                        colors={color}
+                        names={x => nameOf(x, before, byId)}
+                    />
+                </section>
 
-                <section className="mt-6">
+                <section className="mt-8">
                     <h2 className="group-heading mb-2">{tr('How was it')}</h2>
                     <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={tr('Shulgin rating')}>
                         {RATINGS.map(r => (
@@ -903,7 +1076,7 @@ function SessionPage({ id, index, byId }: { id: string; index: IndexEntry[] | nu
                             <Link key={k} to={{ page: 'journal', substance: k }} className={`w-full min-h-12 flex items-center gap-3 py-2.5 no-underline ${rowBleed}`}>
                                 <span className={`flex-1 min-w-0 text-sm ${on}`}>{t.name}</span>
                                 <span className="text-sm tabular-nums text-end">
-                                    <span className={on}>{t.sum && !t.mixed ? `${fmtDose(t.sum)} ${t.unit}` : '—'}</span>
+                                    <span className={on}>{t.sum && !t.mixed ? `${fmtDose(t.sum)} ${unitOf(t.unit)}` : '—'}</span>
                                     <span className={`${muted} ms-2`}>{t.n === 1 ? tr('once') : tr('{0} times', { 0: t.n })}</span>
                                 </span>
                                 <ChevronRight size={16} className={`${muted} shrink-0 opacity-70`} />
@@ -919,45 +1092,58 @@ function SessionPage({ id, index, byId }: { id: string; index: IndexEntry[] | nu
                     </section>
                 )}
 
-                <section className="mt-8">
-                    <h2 className="group-heading mb-1">{tr('Doses')}</h2>
-                    {[...s.ingestions].reverse().map(i => (
-                        <DoseRow
-                            key={i.id}
-                            i={i}
-                            index={index}
-                            byId={byId}
-                            open={openRow === i.id}
-                            onToggle={() => setOpenRow(o => (o === i.id ? null : i.id))}
-                        />
-                    ))}
-                </section>
-
-                <section className="mt-8">
-                    <div className="flex items-center justify-between gap-3 mb-3">
-                        <h2 className="group-heading">{tr('Tolerance')}</h2>
-                        <Segmented
-                            aria-label={tr('Over', undefined, 'range')}
-                            options={[
-                                { id: '30', label: tr('30 days') },
-                                { id: '90', label: tr('90 days') },
-                            ]}
-                            value={tolDays}
-                            onChange={setTolDays}
-                        />
+                {/* The session going on, shared with someone trusted: start, send
+                    the link again, how often to check in, or stop. */}
+                {live && (
+                    <div ref={shareBox} className="scroll-mt-24">
+                        <ShareNight byId={byId} />
                     </div>
-                    <ToleranceChart
-                        doses={before}
-                        details={tolDetails}
-                        here={s.end}
-                        now={now}
-                        days={Number(tolDays)}
-                        colors={color}
-                        names={x => nameOf(x, before, byId)}
-                    />
-                </section>
+                )}
+
+                <DeleteSession s={s} />
             </div>
         </div>
+    );
+}
+
+/** The whole session at once, asked first: every dose in it, its name,
+ *  notes and rating. */
+function DeleteSession({ s }: { s: Session }) {
+    const { removeSession } = useJournal();
+    const [asking, setAsking] = useState(false);
+    const n = s.ingestions.length;
+    return (
+        <section className="mt-10">
+            <button
+                type="button"
+                className="inline-flex h-9 items-center gap-1 -ms-3 px-3 text-sm font-medium rounded-full text-[var(--danger)] hover:bg-[var(--surface-hover)]"
+                aria-expanded={asking}
+                onClick={() => setAsking(a => !a)}
+            >
+                <Close size={15} />
+                {tr('Delete this session')}
+            </button>
+            {asking && (
+                <div className="m-appear mt-2 flex flex-wrap items-center justify-between gap-3">
+                    <span className="text-sm">{n === 1 ? tr('Its one dose goes with it. This can’t be undone.') : tr('All {0} doses in it go with it. This can’t be undone.', { 0: n })}</span>
+                    <span className="flex gap-2">
+                        <button type="button" className="btn-secondary btn-sm" onClick={() => setAsking(false)} autoFocus>
+                            {tr('Keep it')}
+                        </button>
+                        <button
+                            type="button"
+                            className="btn-danger btn-sm"
+                            onClick={() => {
+                                removeSession(s.ingestions.map(i => i.id));
+                                go({ page: 'journal' }, { replace: true });
+                            }}
+                        >
+                            {tr('Delete')}
+                        </button>
+                    </span>
+                </div>
+            )}
+        </section>
     );
 }
 
@@ -1131,7 +1317,7 @@ function Stats({ byId, now }: { byId: Map<string, IndexEntry>; now: number }) {
                                         {tr('{0}, last {1}', { 0: r.sessions === 1 ? tr('1 session') : tr('{0} sessions', { 0: r.sessions }), 1: ago(r.last, now) })}
                                     </span>
                                 </span>
-                                <span className={`text-sm tabular-nums ${on} shrink-0`}>{r.sum && !r.mixed ? `${fmtDose(r.sum)} ${r.unit}` : ''}</span>
+                                <span className={`text-sm tabular-nums ${on} shrink-0`}>{r.sum && !r.mixed ? `${fmtDose(r.sum)} ${unitOf(r.unit)}` : ''}</span>
                                 <ChevronRight size={16} className={`${muted} shrink-0 opacity-70`} />
                             </Link>
                         ))}
