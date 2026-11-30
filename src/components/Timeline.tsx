@@ -318,6 +318,8 @@ export function Timeline({ row, wording = 'feel' }: { row: DurationRow; wording?
     const span = (x: NonNullable<ReturnType<typeof parseSpan>>) => formatSpan(x);
     const title = <h2 className="text-sm font-medium text-[var(--text)] truncate">{tr('How long')}</h2>;
 
+    // Windows timed from the dose with no peak to draw are listed as windows.
+    if (!course && row.elapsed) return <ElapsedTimeline row={row} />;
     if (!course) {
         const rows = (
             [
@@ -468,6 +470,41 @@ export function Timeline({ row, wording = 'feel' }: { row: DurationRow; wording?
                       ? tr('Times use the middle of each range: about {0} from start to finish. It may be faster or slower for you. Take the next dose at the interval you were given: taken early, doses add up.', { 0: formatMinutes(course.over) })
                       : tr('Times use the middle of each range: about {0} from start to finish. It may be faster or slower for you. Redosing before the peak is a common way to take too much.', { 0: formatMinutes(course.over) })}
             </p>
+        </div>
+    );
+}
+
+/** Uncombined time windows measured from exposure. Some references supply
+ *  these windows rather than lengths of successive phases. */
+export function ElapsedTimeline({ row }: { row: Omit<DurationRow, 'roa'> }) {
+    const windows = [
+        [tr('First effects'), parseSpan(row.onset)],
+        [tr('Peak window'), parseSpan(row.peak)],
+        [tr('Effects fading'), parseSpan(row.offset)],
+        [tr('Residual effects window'), parseSpan(row.afterEffects)],
+        [tr('Reported total'), parseSpan(row.total)],
+    ] as const;
+    const end = Math.max(1, ...windows.map(([, span]) => span?.max ?? 0));
+
+    return (
+        <div>
+            <h2 className="text-sm font-medium">{tr('How long')}</h2>
+            <div className="settings-section mt-2">
+                {windows.map(([label, span]) => span && (
+                    <div className="py-2" key={label}>
+                        <div className="flex justify-between gap-3 text-sm">
+                            <span>{label}</span>
+                            <span className="tabular">{formatSpan(span)}</span>
+                        </div>
+                        <div aria-hidden="true" className="relative mt-2 h-1.5 rounded-full bg-[var(--border)]">
+                            <div
+                                className="absolute inset-y-0 min-w-1 rounded-full bg-[var(--accent-ink)]"
+                                style={{ insetInlineStart: `min(${100 * span.min / end}%, calc(100% - 4px))`, width: `${100 * (span.max - span.min) / end}%` }}
+                            />
+                        </div>
+                    </div>
+                ))}
+            </div>
         </div>
     );
 }
