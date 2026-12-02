@@ -22,7 +22,7 @@ const tools = {
 
 async function ask(update: object, secret: string | null = SECRET, env = { TELEGRAM_SECRET: SECRET }) {
     const res = await handleTelegram(
-        new Request('https://journal.mahiro.uk/api/telegram', {
+        new Request('https://www.odyama.top/api/telegram', {
             method: 'POST',
             headers: { 'content-type': 'application/json', ...(secret ? { 'x-telegram-bot-api-secret-token': secret } : {}) },
             body: JSON.stringify(update),
@@ -55,7 +55,7 @@ test('/mix gives the most serious answer and links to its page', async () => {
     assert.equal(body!.method, 'sendMessage');
     assert.equal(body!.chat_id, 42);
     assert.match(body!.text, /MDMA and Tramadol: Dangerous/);
-    assert.match(body!.text, /https:\/\/journal\.mahiro\.uk\/mix\/mdma\+tramadol/);
+    assert.match(body!.text, /https:\/\/www\.odyama\.top\/mix\/mdma\+tramadol/);
 });
 
 test('an antidepressant with DXM reads Dangerous here too', async () => {
@@ -68,7 +68,7 @@ test('/dose and plain words give a substance, with its page', async () => {
         const { body } = await ask(message(q));
         assert.match(body!.text, /<b>Ketamine<\/b>/);
         assert.match(body!.text, /A common dose: /);
-        assert.match(body!.text, /https:\/\/journal\.mahiro\.uk\/s\/ketamine/);
+        assert.match(body!.text, /https:\/\/www\.odyama\.top\/s\/ketamine/);
     }
 });
 
