@@ -79,7 +79,7 @@ const zh: Record<string, string> = {
     'Recovery key: {0}': '复原金钥：{0}',
     'Oyama Journal recovery key': 'Oyama Journal 复原金钥',
     'Username: {0}': '使用者名称：{0}',
-    'If you forget your password, this sets a new one at journal.mahiro.uk, in': '如果忘记密码，可以在 journal.mahiro.uk 的',
+    'If you forget your password, this sets a new one at www.odyama.top, in': '如果忘记密码，可以在 www.odyama.top 的',
     'Settings, Account, Forgot your password. Keep it somewhere safe and private.': '“设置”、“账号”、“忘记密码”用它设置新密码。请妥善保管，不要外流。',
     'Without your password or this key, nobody can open your journal, not even': '没有密码或这组金钥，任何人都打不开您的日志，',
     'the server.': '服务器也不行。',
