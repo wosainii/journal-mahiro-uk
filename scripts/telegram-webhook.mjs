@@ -4,7 +4,7 @@
 //   npx wrangler secret put TELEGRAM_SECRET        any long random string
 //   TELEGRAM_BOT_TOKEN=… TELEGRAM_SECRET=… node scripts/telegram-webhook.mjs
 //
-// It tells Telegram where to post updates (https://journal.mahiro.uk/api/telegram,
+// It tells Telegram where to post updates (https://www.odyama.top/api/telegram,
 // or the address given as the first argument), the secret to send with each,
 // and the bot's commands in each language. The token is used here and
 // nowhere else: the Worker answers inside the request Telegram makes, so it
@@ -13,7 +13,7 @@
 
 const token = process.env.TELEGRAM_BOT_TOKEN;
 const secret = process.env.TELEGRAM_SECRET;
-const url = process.argv[2] ?? 'https://journal.mahiro.uk/api/telegram';
+const url = process.argv[2] ?? 'https://www.odyama.top/api/telegram';
 if (!token || !secret) {
     console.error('Set TELEGRAM_BOT_TOKEN and TELEGRAM_SECRET in the environment.');
     process.exit(1);
