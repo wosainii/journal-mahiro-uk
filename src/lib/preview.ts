@@ -29,8 +29,8 @@ import { XUNXUN_ID, xunxunName, xunxunWhat } from './xunxun';
 
 export const SITE = {
     name: 'Oyama Journal',
-    host: 'journal.mahiro.uk',
-    origin: 'https://journal.mahiro.uk',
+    host: 'www.odyama.top',
+    origin: 'https://www.odyama.top',
     tagline: 'Doses, durations and what not to mix',
 };
 
