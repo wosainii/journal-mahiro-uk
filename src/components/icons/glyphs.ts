@@ -83,7 +83,16 @@ export const GLYPHS = {
     // Admin: a shield, a little lopsided, with a tick in it.
     shield: [shield, 'M8.9 12.3c.95.85 1.85 1.8 2.7 2.75 1.3-1.85 2.75-3.55 4.35-5.05'],
     'shield-off': [shield, 'M4.4 4.6c5.1 5 10.2 10.1 15.3 15.2'],
-    // The General settings group: two sliders.
+    // The General settings group: four tiles, one washed, for the settings
+    // gathered under it.
+    general: [
+        { d: 'M14.90 4.25h3.60q1.3 .02 1.32 1.3v3.60q-.02 1.3-1.32 1.3h-3.60q-1.3-.02-1.3-1.3v-3.55q.03-1.27 1.35-1.3', tint: true },
+        'M5.50 4.20h3.60q1.3 .02 1.32 1.3v3.60q-.02 1.3-1.32 1.3h-3.60q-1.3-.02-1.3-1.3v-3.55q.03-1.27 1.35-1.3',
+        'M14.90 4.25h3.60q1.3 .02 1.32 1.3v3.60q-.02 1.3-1.32 1.3h-3.60q-1.3-.02-1.3-1.3v-3.55q.03-1.27 1.35-1.3',
+        'M5.55 13.60h3.60q1.3 .02 1.32 1.3v3.60q-.02 1.3-1.32 1.3h-3.60q-1.3-.02-1.3-1.3v-3.55q.03-1.27 1.35-1.3',
+        'M14.90 13.60h3.60q1.3 .02 1.32 1.3v3.60q-.02 1.3-1.32 1.3h-3.60q-1.3-.02-1.3-1.3v-3.55q.03-1.27 1.35-1.3',
+    ],
+    // Two sliders (the General group's icon before its four tiles).
     sliders: [
         'M4.6 7.6c1.3-.05 2.6-.05 3.9 0',
         'M12.3 7.5c2.4-.05 4.8 0 7.1.1',
@@ -107,12 +116,14 @@ export const GLYPHS = {
     // Two straight legs at a right angle. Starts at the left tip, so it is
     // written short leg first (.tick-draw).
     check: ['M5 12.5 9.5 17 19 7.5'],
+    // A bin: a flat lid, a square handle on it, a body that narrows a little
+    // to a rounded foot, and two lines down it.
     trash: [
-        'M4.6 7.2c4.9-.3 9.9-.3 14.8.1',
-        'M9.5 6.9c0-1 .3-1.9 1.1-2.1.9-.15 1.8-.15 2.7 0 .7.2 1.1 1 1.1 2.1',
-        'M6.6 7.6c.3 3.8.7 7.6 1.1 11.3.1.7.7 1.2 1.4 1.2 1.9.1 3.9.1 5.8 0 .7-.05 1.2-.5 1.3-1.2.4-3.7.8-7.5 1.1-11.3',
-        'M10.3 11c0 2.2.1 4.4.1 6.4',
-        'M13.8 11.1c0 2.1-.1 4.2-.1 6.3',
+        'M4.6 7.1c4.9-.12 9.9-.12 14.8 0',
+        'M9.4 7V5.5c0-.6.45-1.05 1.05-1.05h3.1c.6 0 1.05.45 1.05 1.05V7',
+        'M6.4 7.3c.3 3.8.6 7.6.9 11.4.06.8.7 1.35 1.5 1.35h6.4c.8 0 1.44-.55 1.5-1.35.3-3.8.6-7.6.9-11.4',
+        'M10.2 11v5.6',
+        'M13.8 11v5.6',
     ],
     copy: [
         'M15.3 8.4c0-1.3 0-2.5-.1-3.7-3.2-.25-6.5-.2-9.7.05-.3 3.3-.3 6.6-.05 9.8 1.2.1 2.4.1 3.6.1',

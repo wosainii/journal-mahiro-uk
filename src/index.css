@@ -361,6 +361,7 @@ select:focus-visible,
     .btn-primary,
     .btn-tonal,
     .btn-secondary,
+    .btn-outline,
     .btn-danger,
     .btn-ghost {
         display: inline-flex;
@@ -404,6 +405,16 @@ select:focus-visible,
     :where(:root:not([data-input="touch"])) .btn-secondary:hover:not(:disabled) {
         background-color: var(--surface-pressed);
     }
+    /* A shortcut among others (Often looked up): outlined in a hairline, as
+       the substances on the Mix page are, so a row of them stays light. */
+    .btn-outline {
+        color: var(--text);
+        background-color: transparent;
+        box-shadow: inset 0 0 0 var(--hairline) var(--border-strong);
+    }
+    :where(:root:not([data-input="touch"])) .btn-outline:hover:not(:disabled) {
+        background-color: var(--surface-hover);
+    }
     /* Goes through with something that can't be taken back. Same shape and
        timing as .btn-primary; only the colour says so. */
     .btn-danger {
@@ -432,7 +443,7 @@ select:focus-visible,
     :where(:root:not([data-input="touch"])) .btn-ghost-accent:hover:not(:disabled) {
         background-color: var(--accent-subtle);
     }
-    :is(.btn-primary, .btn-tonal, .btn-secondary, .btn-danger).btn-sm {
+    :is(.btn-primary, .btn-tonal, .btn-secondary, .btn-outline, .btn-danger).btn-sm {
         height: 1.875rem;
         padding: 0 0.875rem;
         font-size: 0.9375rem;
@@ -441,6 +452,7 @@ select:focus-visible,
     .btn-primary:active:not(:disabled),
     .btn-tonal:active:not(:disabled),
     .btn-secondary:active:not(:disabled),
+    .btn-outline:active:not(:disabled),
     .btn-danger:active:not(:disabled),
     .btn-ghost:active:not(:disabled) {
         transform: scale(0.97);
@@ -811,19 +823,57 @@ select:focus-visible,
     }
 }
 
-/* A destructive action at the foot of a page. Pressed, it gives way to an
-   inline prompt in the same place (InlineConfirm). */
-.danger-row {
+/* A destructive action at the foot of a page: a rounded button outlined
+   like the fields above it, only its words in red. Pressed, it gives way to
+   .danger-ask in the same place and the same outline, the question and its
+   two buttons inside. */
+.danger-pill,
+.danger-ask {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+}
+.danger-pill {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    justify-content: center;
+    gap: 0.375rem;
     width: 100%;
     min-height: 3rem;
-    padding: 0.75rem 0;
+    padding: 0 1rem;
     font-size: 0.9375rem;
     line-height: 1.375rem;
+    font-weight: 500;
     color: var(--danger);
-    text-align: start;
+    transition: background-color 150ms ease;
+}
+:where(:root:not([data-input="touch"])) .danger-pill:hover,
+.danger-pill:active {
+    background-color: var(--surface-hover);
+}
+.danger-ask {
+    padding: 1.25rem 1rem 1rem;
+    text-align: center;
+}
+.danger-ask-title {
+    font-size: 0.9375rem;
+    line-height: 1.375rem;
+    font-weight: 500;
+    color: var(--text);
+}
+.danger-ask-message {
+    margin-top: 0.25rem;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    color: var(--text-muted);
+}
+.danger-ask-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+.danger-ask-actions > * {
+    flex: 1 1 0;
+    height: 2.75rem;
 }
 
 /* A dose field Save was refused for (components/DoseForm.tsx). The message
@@ -842,6 +892,7 @@ select:focus-visible,
     .btn-primary,
     .btn-tonal,
     .btn-secondary,
+    .btn-outline,
     .btn-danger,
     .btn-ghost,
     .input-base,
