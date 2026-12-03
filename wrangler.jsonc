@@ -64,6 +64,11 @@
   // there (worker/api.ts), and nothing a preview does can reach a real
   // account. The block has to be here, even empty: without it that command
   // refuses to run, and every branch's build fails.
+
+ "vars": {
+    "ADMIN_USERNAME": "sakura"
+  },
+
   "previews": {},
   // Every address the site answers on. Cloudflare makes the DNS records and
   // the certificates for these itself.
