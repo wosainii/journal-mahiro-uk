@@ -40,6 +40,7 @@ import { SITE } from '../lib/preview';
 import { useFeature } from '../lib/features';
 import { Link } from '../components/Link';
 import { Molecule, useStructure } from '../components/Molecule';
+import { MixGroups } from '../components/MixGroups';
 import { useHasShape } from '../components/StructureViewer';
 import { Formula } from '../components/Formula';
 import PageHeader, { PAGE_COLUMN, headerAction, headerActionAccent, headerActionSolid } from '../components/PageHeader';
@@ -47,7 +48,7 @@ import Segmented from '../components/Segmented';
 import { RouteName } from '../components/RouteName';
 import { rowBleed } from '../components/SettingsListItem';
 import { ElapsedTimeline, Timeline } from '../components/Timeline';
-import { ChevronRight, Clover, External, Heart, Info, Plus, Share } from '../components/icons';
+import { ChevronRight, External, Heart, Info, Plus, Share } from '../components/icons';
 import { Waiting } from '../components/Waiting';
 import { Linked } from '../components/Linked';
 import { AiCite, Cite, citeNames, citeSentence, type CiteItem } from '../components/Cite';
@@ -81,36 +82,31 @@ const linkSays = (d: string) => {
 };
 
 const MIX_GROUPS: {
-    title: string;tone: string;
+    title: string;
     says: string;statuses: Verdict[];
 }[] = [
     {
         title: 'Don’t mix with',
-        tone: 'danger',
         says: 'Combinations that can cause serious harm.',
         statuses: ['Dangerous', 'Unsafe'],
     },
     {
         title: 'Take care with',
-        tone: 'warning',
         says: 'Can feel bad or overwhelming. Lower both doses.',
         statuses: ['Caution'],
     },
     {
         title: 'Stronger together',
-        tone: 'info',
         says: 'Low risk if you take less of each.',
         statuses: ['Synergy'],
     },
     {
         title: 'Low risk',
-        tone: 'positive',
         says: 'No harmful interaction known.',
         statuses: ['Low risk', 'Decrease'],
     },
     {
         title: 'Not documented',
-        tone: 'neutral',
         says: 'No source covers these. That doesn’t mean they’re safe.',
         statuses: ['Unknown'],
     },
@@ -359,7 +355,7 @@ function Advisory({ children, meta }: { children: React.ReactNode; meta?: React.
  *  titles its timeline. */
 function SectionTitle({ title, aside }: { title: string; aside?: React.ReactNode }) {
     return (
-        <div className="flex items-center justify-between gap-3 mb-1">
+        <div className="sticky-title flex items-center justify-between gap-3 mb-1">
             <h2 className="text-sm font-medium text-[var(--text)] truncate">{title}</h2>
             {aside}
         </div>
@@ -706,6 +702,25 @@ export function Substance({ id, index, byId }: { id: string; index: IndexEntry[]
                                     {detail.molarMass != null && <span className={`text-xs ${muted}`}>{tr(', {0} g/mol', { 0: detail.molarMass })}</span>}
                                 </p>
                             )}
+                            {detail.cas && (
+                                <p className={`text-xs ${muted} mt-0.5`}>
+                                    <button
+                                        type="button"
+                                        className="cas-copy tabular-nums"
+                                        aria-label={tr('CAS number {0}, tap to copy', { 0: detail.cas })}
+                                        onClick={async () => {
+                                            try {
+                                                await navigator.clipboard.writeText(detail.cas!);
+                                                toast(tr('CAS number copied.'));
+                                            } catch {
+                                                /* no clipboard: the number is there to read */
+                                            }
+                                        }}
+                                    >
+                                        {tr('CAS {0}', { 0: detail.cas })}
+                                    </button>
+                                </p>
+                            )}
                             {detail.parts && detail.parts.length > 0 && <Parts parts={detail.parts} basis={detail.partsBasis} />}
                             {!detail.formula && !detail.parts && ai?.contains && ai.contains.length > 0 && (
                                 <p className="text-sm text-[var(--text)] mt-1">
@@ -737,12 +752,12 @@ export function Substance({ id, index, byId }: { id: string; index: IndexEntry[]
                                             ? [
                                                   { what: tr('Structure'), name: 'RDKit', url: 'https://www.rdkit.org/' },
                                                   ...(detail.formula
-                                                      ? [{ what: tr('Formula'), name: 'PubChem', url: `https://pubchem.ncbi.nlm.nih.gov/compound/${structure.cid}` }]
+                                                      ? [{ what: detail.cas ? tr('Formula and CAS number') : tr('Formula'), name: 'PubChem', url: `https://pubchem.ncbi.nlm.nih.gov/compound/${structure.cid}` }]
                                                       : []),
                                               ]
                                             : [
                                                   {
-                                                      what: detail.formula ? tr('Structure and formula') : tr('Structure'),
+                                                      what: detail.cas ? tr('Structure, formula and CAS number') : detail.formula ? tr('Structure and formula') : tr('Structure'),
                                                       name: 'PubChem',
                                                       url: `https://pubchem.ncbi.nlm.nih.gov/compound/${structure.cid}`,
                                                   },
@@ -827,7 +842,7 @@ export function Substance({ id, index, byId }: { id: string; index: IndexEntry[]
                     <>
                     {/* The routes sit beside the heading while they fit, and take a
                         line of their own under it when there are too many. */}
-                    <div className="mt-6 flex flex-wrap items-center justify-between gap-x-3 gap-y-3 mb-4">
+                    <div className="sticky-title mt-6 flex flex-wrap items-center justify-between gap-x-3 gap-y-3 mb-4">
                         {evidence && !dose ? (
                             <h2 className="text-sm font-semibold">{tr('How much')}</h2>
                         ) : <button
@@ -877,7 +892,7 @@ export function Substance({ id, index, byId }: { id: string; index: IndexEntry[]
                             wording={wordingOf(detail)}
                             onPick={setPicked}
                             aside={v => weightAside(dose.unit, v)}
-                            label={roa ? tr('{0}, in {1}', { 0: roaName(roa), 1: dose.unit }) : dose.unit}
+                            label={roa ? roaName(roa) : ''}
                             footer={mixLink}
                         />
                     ) : ruler ? (
@@ -887,7 +902,7 @@ export function Substance({ id, index, byId }: { id: string; index: IndexEntry[]
                             key={`${detail.id}-${roa}`}
                             row={ruler}
                             onPick={setPicked}
-                            label={roa ? tr('{0}, in {1}', { 0: roaName(roa), 1: ruler.unit }) : ruler.unit}
+                            label={roa ? roaName(roa) : ''}
                             footer={mixLink}
                             reported
                         />
@@ -950,42 +965,16 @@ export function Substance({ id, index, byId }: { id: string; index: IndexEntry[]
                     )}
                     {mix.length > 0 && (
                         <div className="grid gap-5 mt-3">
-                            {MIX_GROUPS.map(g => {
-                                const items = mix
-                                    .filter(r => g.statuses.includes(r.verdict))
-                                    .sort((a, b) => RANK[b.verdict] - RANK[a.verdict] || mixName(a).localeCompare(mixName(b)));
-                                if (!items.length) return null;
-                                return (
-                                    <div key={g.title}>
-                                        <h3 className={`flex items-center gap-1.5 text-xs font-semibold tone-${g.tone}`}>
-                                            {g.tone === 'positive' && <Clover size={18} />}
-                                            {tr(g.title)}
-                                        </h3>
-                                        <p className={`text-xs ${muted}`}>{tr(g.says)}</p>
-                                        <ul className="flex flex-wrap gap-2 mt-2">
-                                            {items.map(r => (
-                                                <li key={r.entry?.id ?? r.name}>
-                                                    {r.entry ? (
-                                                        <Link
-                                                            to={{ page: 'mix', ids: [detail.id, r.entry.id] }}
-                                                            className={`chip chip-${g.tone}`}
-                                                        >
-                                                            <Molecule id={r.entry.id} form={r.entry.form} size="xs" />
-                                                            {mixName(r)}
-                                                            {r.source === 'AI' && <span className="ai-tag ms-1.5 !me-0">AI</span>}
-                                                        </Link>
-                                                    ) : (
-                                                        <span className={`chip chip-${g.tone} chip-static`}>
-                                                            {mixName(r)}
-                                                            {r.source === 'AI' && <span className="ai-tag ms-1.5 !me-0">AI</span>}
-                                                        </span>
-                                                    )}
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </div>
-                                );
-                            })}
+                            <MixGroups
+                                groups={MIX_GROUPS.map(g => ({
+                                    ...g,
+                                    items: mix
+                                        .filter(r => g.statuses.includes(r.verdict))
+                                        .sort((a, b) => RANK[b.verdict] - RANK[a.verdict] || mixName(a).localeCompare(mixName(b))),
+                                })).filter(g => g.items.length)}
+                                self={detail.id}
+                                name={mixName}
+                            />
                             {(mix.some(r => r.source === 'AI') || mix.some(r => r.source === 'Guess')) && (
                                 <div>
                                     {mix.some(r => r.source === 'AI') && (
