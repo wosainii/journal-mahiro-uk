@@ -24,6 +24,9 @@ import { isHrt, sparkleFrom, toast } from '../lib/eggs';
 import { courseFor, formatMinutes } from '../lib/time';
 import Doodle from '../components/Doodle';
 import { WeightLog } from '../components/WeightLog';
+import { HrtLog } from '../components/HrtLog';
+import { Feelings, useSessionFeels } from '../components/Feelings';
+import { SummaryCopy } from '../components/SummaryCopy';
 import { IngestionForm } from '../components/IngestionForm';
 import { DoseLink } from '../components/DoseLink';
 import { useFeature } from '../lib/features';
@@ -509,7 +512,7 @@ export function Journal({
     index: IndexEntry[] | null;
     byId: Map<string, IndexEntry>;
     session?: string;
-    view?: 'stats' | 'weight';
+    view?: 'stats' | 'weight' | 'hrt';
     substance?: string;
 }) {
     if (substance) return <SubstanceHistory id={substance} byId={byId} />;
@@ -517,14 +520,15 @@ export function Journal({
     return <JournalHome index={index} byId={byId} view={view} />;
 }
 
-const JOURNAL_TAB_ORDER = ['log', 'stats', 'weight'] as const;
+const JOURNAL_TAB_ORDER = ['log', 'stats', 'weight', 'hrt'] as const;
 const JOURNAL_TABS = [
     { id: 'log', label: 'Log' },
     { id: 'stats', label: 'Stats' },
     { id: 'weight', label: 'Weight' },
+    { id: 'hrt', label: 'HRT' },
 ] as const;
 
-function JournalHome({ index, byId, view }: { index: IndexEntry[] | null; byId: Map<string, IndexEntry>; view?: 'stats' | 'weight' }) {
+function JournalHome({ index, byId, view }: { index: IndexEntry[] | null; byId: Map<string, IndexEntry>; view?: 'stats' | 'weight' | 'hrt' }) {
     const { data, add } = useJournal();
     const now = useNow();
     // Opened from a substance's Log: the way back to it.
@@ -538,6 +542,8 @@ function JournalHome({ index, byId, view }: { index: IndexEntry[] | null; byId: 
     const [product, setProduct] = useState<boolean | string>(false);
     const [onlyStarred, setOnlyStarred] = useState(false);
     const nowOn = useFeature('now');
+    const hrtOn = useFeature('hrt');
+    const [hrtAdding, setHrtAdding] = useState(false);
     const shareOn = useFeature('watch');
     const shared = useShare();
     const [matrix, setMatrix] = useState<ComboMatrix>();
@@ -585,7 +591,13 @@ function JournalHome({ index, byId, view }: { index: IndexEntry[] | null; byId: 
                                 {tr('Favourites')}
                             </button>
                         )}
-                        {view !== 'weight' && (
+                        {view === 'hrt' && hrtOn && (
+                            <button type="button" className={`${hrtAdding ? headerAction : headerActionAccent} tap-target`} aria-expanded={hrtAdding} onClick={() => setHrtAdding(a => !a)}>
+                                {hrtAdding ? <Close size={16} /> : <Plus size={16} />}
+                                {hrtAdding ? tr('Close') : tr('Log')}
+                            </button>
+                        )}
+                        {view !== 'weight' && view !== 'hrt' && (
                             <button
                                 type="button"
                                 className={`${adding ? headerAction : headerActionAccent} tap-target`}
@@ -607,7 +619,7 @@ function JournalHome({ index, byId, view }: { index: IndexEntry[] | null; byId: 
                     like Settings': a strip across the column, straight under
                     the title, that the form opening below never moves. */}
                 <Tabs
-                    tabs={JOURNAL_TABS.map(x => ({ ...x, label: tr(x.label, undefined, x.id === 'log' ? 'tab' : undefined) }))}
+                    tabs={JOURNAL_TABS.filter(x => x.id !== 'hrt' || hrtOn || view === 'hrt').map(x => ({ ...x, label: tr(x.label, undefined, x.id === 'log' ? 'tab' : undefined) }))}
                     value={tab}
                     onChange={v => go(v === 'log' ? { page: 'journal' } : { page: 'journal', view: v }, { replace: true })}
                     className="mb-6"
@@ -655,7 +667,9 @@ function JournalHome({ index, byId, view }: { index: IndexEntry[] | null; byId: 
                 </div>
 
                 <div key={tab} className={anim}>
-                    {view === 'weight' ? (
+                    {view === 'hrt' ? (
+                        <HrtLog now={now} adding={hrtAdding} setAdding={setHrtAdding} />
+                    ) : view === 'weight' ? (
                         <WeightLog />
                     ) : view === 'stats' ? (
                         <Stats byId={byId} now={now} />
@@ -782,6 +796,7 @@ function SessionPage({ id, index, byId }: { id: string; index: IndexEntry[] | nu
         if (s && !s.ingestions.some(i => i.id === id)) go({ page: 'journal', session: s.id }, { replace: true });
     }, [s, id]);
     const meta = (s && data.meta?.[s.id]) || {};
+    const felt = useSessionFeels(s, sessions);
     const details = useDetails(s ? s.ingestions : [], byId);
     // Every dose that may still leave tolerance at the session: up to its
     // end, from far enough back for the longest reset (2.5 months) to reach it.
@@ -1007,10 +1022,13 @@ function SessionPage({ id, index, byId }: { id: string; index: IndexEntry[] | nu
                 />
 
                 {/* The night itself first: drawn large, and over the whole screen on a tap. */}
-                <SessionChartLarge doses={chartDoses(s, details, color)} now={now} title={meta.title || dayLabel(s.start)}>
+                <SessionChartLarge doses={chartDoses(s, details, color)} now={now} title={meta.title || dayLabel(s.start)} marks={felt}>
                     <AlcoholLine s={s} now={now} />
                     <ParacetamolLine doses={s.ingestions} now={now} />
                 </SessionChartLarge>
+
+                {/* How it felt along the way, marked on the chart above. */}
+                <Feelings s={s} sessions={sessions} live={live} />
 
                 {/* What was taken and the tolerance it leaves come next. */}
                 <section className="mt-8">
@@ -1329,6 +1347,8 @@ function Stats({ byId, now }: { byId: Map<string, IndexEntry>; now: number }) {
             ) : (
                 <p className={`text-sm ${muted}`}>{tr('Nothing logged in this period.')}</p>
             )}
+
+            {(data.ingestions.length > 0 || (data.hrt?.doses.length ?? 0) > 0) && <SummaryCopy byId={byId} now={now} />}
         </div>
     );
 }
