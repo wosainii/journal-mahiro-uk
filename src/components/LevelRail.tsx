@@ -16,11 +16,9 @@ interface LevelRailProps {
     marks?: [React.ReactNode, React.ReactNode];
     /** Runs of ticks in colours of their own, each from a value up to the
      *  next one's (the dose ruler's levels). Without it, only the band is tinted. */
-    zones?: { from: number; color: string; hatch?: boolean }[];
+    zones?: { from: number; color: string }[];
     /** From this value on the scale is drawn broken: no level is charted there. */
     breakFrom?: number;
-    /** The label drops into place, in steps, each time it changes (the dose ruler's level). */
-    hop?: boolean;
     /** Evenly spaced, from a domain that may start at zero (a percentage). */
     linear?: boolean;
 }
@@ -66,7 +64,7 @@ const WAVE_MS = 7;
 // every time the Overview is come back to.
 let entrancePlayed = false;
 
-const LevelRail: React.FC<LevelRailProps> = ({ value, band, domain, label, tone = '', marks, zones, breakFrom, hop, linear }) => {
+const LevelRail: React.FC<LevelRailProps> = ({ value, band, domain, label, tone = '', marks, zones, breakFrom, linear }) => {
     // Still from the start where the entrance has been seen, and still once
     // it is over: a tick that then changes what it is (a shard that stops
     // twitching as the amount leaves the broken stretch) must not rise in
@@ -103,7 +101,7 @@ const LevelRail: React.FC<LevelRailProps> = ({ value, band, domain, label, tone 
     const zoneStarts = zones?.map(z => Math.ceil(at(z.from) * last));
     const zoneOf = (i: number) => {
         if (!zones || !zoneStarts) return null;
-        let z: { color: string; hatch?: boolean } | null = null;
+        let z: { color: string } | null = null;
         for (let n = 0; n < zones.length; n++) if (i >= zoneStarts[n]) z = zones[n];
         return z;
     };
@@ -124,8 +122,7 @@ const LevelRail: React.FC<LevelRailProps> = ({ value, band, domain, label, tone 
                 (.rail-flag), and lands once the wave has reached its tick. */}
             {label && (
                 <span
-                    key={hop ? label : undefined}
-                    className={`rail-label rail-flag ${hop ? 'rail-hop' : ''} absolute top-0 whitespace-nowrap text-xs font-semibold leading-none ${tone}`}
+                    className={`rail-label rail-flag absolute top-0 whitespace-nowrap text-xs font-semibold leading-none ${tone}`}
                     style={{
                         left: x(pos),
                         transform: `translateX(-${((pos / last) * 100).toFixed(2)}%)`,
@@ -170,19 +167,22 @@ const LevelRail: React.FC<LevelRailProps> = ({ value, band, domain, label, tone 
                         return (
                             <span key={i} className="flex w-0.5 justify-center">
                                 <span
-                                    className={`rail-tick rounded-full w-[1.5px] ${i >= bandL && i <= bandR ? 'h-[11px]' : zone.hatch ? 'h-[9px]' : 'h-2'}`}
-                                    // A hatched run leans: its ticks are a row of diagonal stripes.
-                                    style={{ animationDelay: `${i * WAVE_MS}ms`, backgroundColor: zone.color, opacity: reached ? 1 : 0.4, rotate: zone.hatch ? '32deg' : undefined }}
+                                    className={`rail-tick rounded-full w-[1.5px] ${i >= bandL && i <= bandR ? 'h-[11px]' : 'h-2'}`}
+                                    style={{ animationDelay: `${i * WAVE_MS}ms`, backgroundColor: zone.color, opacity: reached ? 1 : 0.4 }}
                                 />
                             </span>
                         );
                     }
+                    // Where the scale has levels, the ticks before the first of
+                    // them stay faint, reached or not: the first level's own run
+                    // may be grey (the dose ruler's Threshold), and has to begin
+                    // somewhere the eye can find.
                     const look =
                         i === cur
                             ? 'h-2 w-[1.5px] bg-transparent'
                             : i >= bandL && i <= bandR
                               ? `h-[11px] w-[1.5px] ${reached ? 'bg-[var(--accent-ink)]' : 'bg-[var(--accent-ink)]/40'}`
-                              : `h-2 w-[1.5px] ${reached ? 'bg-[var(--text-muted)]' : 'bg-[var(--border)]'}`;
+                              : `h-2 w-[1.5px] ${reached && !zones?.length ? 'bg-[var(--text-muted)]' : 'bg-[var(--border)]'}`;
                     return (
                         <span key={i} className="flex w-0.5 justify-center">
                             <span

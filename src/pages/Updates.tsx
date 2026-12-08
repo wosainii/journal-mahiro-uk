@@ -15,6 +15,15 @@ interface Day {
 
 const days = (): Day[] => [
     {
+        date: '2026-12-07',
+        lines: [
+            tr('Notices such as Copied are a plain box with a thin border, without the shadow or the coloured edge.'),
+            tr('Switches, the reading box on charts, the dose dial, the colour dots in the structure legend and the intro’s icon lose their shadows too, and are flat.'),
+            tr('Nothing on the site floats up or down any more: notices, warnings, prompts and the intro’s words fade in where they stand, and the dose level’s name no longer drops into place.'),
+            tr('A combination now shows when one medicine changes how fast the body clears another through a liver enzyme, so the other builds up or wears off sooner; each substance’s page lists the enzymes it uses and the ones it slows or speeds. From the FDA’s table.'),
+        ],
+    },
+    {
         date: '2026-12-06',
         lines: [
             tr('Journal has a Tolerance tab: an estimate of how tolerant each thing you take has left you, as a percentage on a curve that runs ahead to show it fading, with the days it drops to half and is back to normal, and a calendar of the days you used it.'),
@@ -50,7 +59,9 @@ const days = (): Day[] => [
             tr('The dose ruler has six levels, each with its own colour: Threshold, Light, Common, Strong, Heavy and a new Extreme, where effects may become impossible to control and can threaten life. Past Extreme the scale is drawn broken.'),
             tr('In Chinese the level 常见 is now 中度.'),
             tr('The list of levels under the dose ruler stays still as the amount moves, the level in use is washed in by pixel steps, and at Extreme the broken ticks twitch.'),
-            tr('At Extreme the dose ruler’s number is set in pixels, amber and crimson rising into it from below, its rows jolting sideways in bursts, and a warning under the level says not to take it alone and when to get emergency help.'),
+            tr('At Extreme the dose ruler’s number and the line under the scale turn crimson, and a warning under the level advises against the amount and says not to be alone and when to get emergency help.'),
+            tr('On the dose ruler Threshold is drawn like every other level, in solid grey with upright ticks, and the coloured line beside the list of levels runs unbroken from Threshold to Extreme. Only the scale itself breaks at Extreme.'),
+            tr('Under its levels the dose ruler says that Extreme is a level Oyama adds for harm reduction, one the source does not have.'),
             tr('The amount you type when logging a dose is shown on the same coloured scale as the dose ruler, broken past Extreme, and sliding along the scale changes the amount.'),
             tr('On Mix, the substances you add are drawn as their structures and joined by bonds in the colour of each pair’s risk, with every pair in a block of that colour underneath.'),
             tr('A substance’s Mixing section is a tidy grid of tiles, each with the other substance’s structure, grouped and coloured by risk in the same colours as the dose levels.'),
