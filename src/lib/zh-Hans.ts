@@ -1035,6 +1035,7 @@ const zh: Record<string, string> = {
     // pages/Updates.tsx
     'A combination now shows when one medicine changes how fast the body clears another through a liver enzyme, so the other builds up or wears off sooner; each substance’s page lists the enzymes it uses and the ones it slows or speeds. From the FDA’s table.': '混用现在会说明一种药会不会改变身体清除另一种的快慢（通过某个肝酶），让另一种在体内累积或更早消退；每种物质的页面也列出它走哪些酶、抑制或诱导哪些酶。数据来自 FDA 的表。',
     'Switches, the reading box on charts, the dose dial, the colour dots in the structure legend and the intro’s icon lose their shadows too, and are flat.': '开关、图表上的读数框、剂量转盘、结构图例的色点和介绍页的图标也都去掉了阴影，改成平的。',
+    'The tolerance curve can show 7 d as well as 30 d and 90 d, and switching between them slides the chart to the new range instead of redrawing it.': '耐受曲线新增 7 d 范围，在 7 d、30 d 和 90 d 之间切换时，图表平滑缩放到新的范围，不再重画。',
     'Notices such as Copied are a plain box with a thin border, without the shadow or the coloured edge.': '“已复制”这类提示改成细边框的朴素方框，去掉阴影和彩色边。',
     'Nothing on the site floats up or down any more: notices, warnings, prompts and the intro’s words fade in where they stand, and the dose level’s name no longer drops into place.': '全站不再有上浮下浮的动效：提示、警告、弹出的表单和介绍页的文字都在原地淡入，剂量等级的名字也不再往下落。',
     'Headings and labels across the site use plain terms: Duration, Onset, Recent, Popular, Daily medicines, First aid and the like.': '全站的标题和标签改用简洁的术语，例如持续时间、起效、最近浏览、热门、每日用药、急救指南。',
@@ -1055,6 +1056,7 @@ const zh: Record<string, string> = {
     'Words on buttons, tabs, menus and tappable rows can no longer be selected by accident, and a long press on them no longer brings up the copy menu. What there is to read can still be selected and copied.': '按钮、标签页、菜单和可点的行上的字不会再被误选，长按它们也不会弹出复制菜单；要读的内容照样能选中和复制。',
     'On Mix, the substances you add are drawn as their structures and joined by bonds in the colour of each pair’s risk, with every pair in a block of that colour underneath.': '混用页里，加进来的物质画成结构式，两两之间用一根键连起来，键的颜色就是这一组的风险；下面每一组搭配各占一块同色的底。',
     'A substance’s Mixing section is a tidy grid of tiles, each with the other substance’s structure, grouped and coloured by risk in the same colours as the dose levels.': '物质页的“混用”改成整齐的格子，每格是对方的结构式和名字，按风险分组上色，颜色和剂量分级用的是同一套。',
+    'The Christmas lights stay where they hang when you open a page or go back, instead of sliding along with the page.': '打开页面或返回时，圣诞彩灯留在原处挂着，不再跟着页面一起滑动。',
     'Settings, General lets you choose each Christmas piece: which hat the cats wear (or none), the lights and the snow.': '“设置”的“一般”里可以一样一样挑圣诞装扮：猫猫戴哪顶帽子（或者不戴）、要不要彩灯、要不要小雪。',
     'The dose ruler has six levels, each with its own colour: Threshold, Light, Common, Strong, Heavy and a new Extreme, where effects may become impossible to control and can threaten life. Past Extreme the scale is drawn broken.': '剂量尺分成六级，各有自己的颜色：阈值、轻度、中度、强烈、重度，以及新增的超重度。到了超重度，可能出现难以控制的效应，甚至危及生命；刻度也会从这里开始断裂。',
     'In Chinese the level 常见 is now 中度.': '剂量分级里的“常见”改称“中度”。',
