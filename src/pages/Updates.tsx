@@ -15,6 +15,40 @@ interface Day {
 
 const days = (): Day[] => [
     {
+        date: '2026-12-10',
+        lines: [
+            tr('Safer use is a new page, under Help in Search and in Settings: research first, testing with reagents and strips, dosage, a nasal spray calculator, routes, an allergy test, set and setting, not using alone, and aftercare.'),
+            tr('A dose can be logged as taken over a while, such as a drink sipped over two hours; its curve runs on until after the last of it.'),
+            tr('A swallowed dose can say how full your stomach was, and its curve starts later on a full one.'),
+            tr('Once the substance and route are picked, the dose form lists the amounts you took before; one tap fills one in.'),
+            tr('A dose can have a purity: the form logs the pure part of what was weighed.'),
+            tr('Doses can be logged for someone else in the session; they\'re listed under that person’s name and never count towards your own tolerance, stats or warnings.'),
+            tr('A session can have a place, and Pin location records where you are; Log shows sessions as a list, on a calendar, or on a map.'),
+            tr('Importing a PsychonautWiki Journal file now brings its end times, stomachs, places, favourites, custom units and other people’s doses too.'),
+            tr('The page of a substance controlled in mainland China says so under its CAS number.'),
+            tr('In Chinese, a controlled substance shows no doses: no dose ruler, no usual dose in lists, no measuring in a liquid, no dose link and no street names.'),
+            tr('Asked in Chinese, the Telegram bot gives no dose for a controlled substance.'),
+            tr('The intro’s last line in Chinese now says the site is for looking things up and keeping records, and that drug use is illegal in mainland China.'),
+            tr('od.mahiro.uk and trip.mahiro.uk are closing and lead to journal.mahiro.uk.'),
+            tr('A source’s name, such as PubChem, is no longer split across two lines; it moves to the next line whole.'),
+            tr('The journal opens on Overview: the session going on with its curve, HRT and weight, tolerance up to today, and what was Stats. Each thing is now in one place: Stats is part of Overview, and Log is the list of sessions.'),
+            tr('On a phone, the intro now suggests adding the site to the Home Screen, right after the language.'),
+            tr('Opened from the Home Screen on an iPad, the app no longer slips down and leaves an empty band at the top.'),
+            tr('Pulling the page down at the top no longer drags it away from the sidebar; it stays put.'),
+        ],
+    },
+    {
+        date: '2026-12-09',
+        lines: [
+            tr('Gabapentin’s page has warnings from its label: what opioids and antacids do with it, driving, stopping, the kidneys, overdose, allergic reactions, mood and blood sugar.'),
+            tr('Picking another substance on the Tolerance tab eases everything to it: the number counts, the marker slides along the scale, the curve bends into the new one and the calendar changes colour in place.'),
+            tr('A session’s tolerance bars and the HRT level chart now ease to a new range too, instead of jumping.'),
+            tr('On Stats, switching between 30 days, 12 months and All reshapes the chart instead of redrawing it: the count runs to its new number and the columns ease to their new heights, narrowing away or widening in.'),
+            tr('The logo no longer blinks when you change the language.'),
+            tr('The Weight tab draws a curve even from one weighing, up to today, with 30 d, 90 d, 1 y and All to choose from; switching eases the curve into the new range.'),
+        ],
+    },
+    {
         date: '2026-12-08',
         lines: [
             tr('The tolerance curve can show 7 d as well as 30 d and 90 d, and switching between them slides the chart to the new range instead of redrawing it.'),

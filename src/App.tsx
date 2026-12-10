@@ -9,6 +9,7 @@ import BottomNav from './components/BottomNav';
 import Doodle, { NAV_DOODLES } from './components/Doodle';
 import { Browse } from './pages/Browse';
 import { Emergency } from './pages/Emergency';
+import { Safer } from './pages/Safer';
 import { Home } from './pages/Home';
 import { Journal } from './pages/Journal';
 import { Kind } from './pages/Kind';
@@ -26,6 +27,7 @@ import { Now } from './pages/Now';
 import { Watch } from './pages/Watch';
 import { LogFromAddress } from './components/DoseLink';
 import { tr } from './lib/i18n';
+import { NEW_HOME, onOldHost } from './lib/oldHost';
 import { UpdatePrompt } from './components/UpdatePrompt';
 
 /* Oyama's app shell, as hrt.mahiro.uk has it: the sidebar on a wide window,
@@ -96,6 +98,8 @@ function AppContent() {
               ? `k:${route.category}`
               : route.page === 'settings'
                 ? `settings:${route.sub ?? ''}`
+                : route.page === 'safer'
+                  ? `safer:${route.topic ?? ''}`
                 : route.page === 'journal'
                   ? `journal:${route.session ?? route.substance ?? ''}`
                   : route.page;
@@ -127,6 +131,13 @@ function AppContent() {
                 <div className="md:hidden shrink-0 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] pb-1 text-center text-xs font-medium tracking-wide text-[var(--text-muted)] select-none">
                     {window.location.hostname}
                 </div>
+                {/* od. and trip. are closing; one with a journal there is told how to move it (lib/oldHost.ts). */}
+                {onOldHost() && (
+                    <p className="shrink-0 px-4 py-2 text-xs text-center border-b-(length:--hairline) border-[var(--border)]">
+                        {tr('This address is closing. Export your journal in Settings, then import it at ')}
+                        <a href={NEW_HOME}>journal.mahiro.uk</a>
+                    </p>
+                )}
 
                 <div
                     ref={scroller}
@@ -156,6 +167,8 @@ function AppContent() {
                             <Substance id={route.id} index={index} byId={byId} />
                         ) : route.page === 'report' ? (
                             <Report id={route.id} />
+                        ) : route.page === 'safer' ? (
+                            <Safer topic={route.topic} />
                         ) : route.page === 'structures' ? (
                             <StructuresGuide />
                         ) : route.page === 'mix' ? (
