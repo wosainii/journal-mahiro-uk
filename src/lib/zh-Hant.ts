@@ -864,6 +864,9 @@ const zh: Record<string, string> = {
     '{0}: {1} sessions': '{0}：{1} 個場次',
     'Substances': '物質',
     '{0}, last {1}': '{0}，上次 {1}',
+    'Last {0}': '上次 {0}',
+    'On Overview, the session going on is now its curve, where each substance is, and what does not mix in one line. The mixing reasons, the full screen view, sharing and the emergency page are on the session’s own page.': '概覽裡進行中的場次現在只有曲線、各物質所處階段和一行混用風險。混用原因、全螢幕顯示、分享和急救頁面都在該場次的頁面裡。',
+    'On Overview, each substance is one row: its sessions over the same months or days as the chart, how many, and its tolerance now. Pressing a column of the chart makes the count and every row read that month or day.': '在概覽裡，每種物質佔一行：與圖表同樣按月或按天排列的場次、場次數和目前耐受性。按住圖表的一列，場次數和每一行都會顯示那個月或那天的數字。',
     'Nothing logged in this period.': '這段期間沒有紀錄。',
     '1 dose': '1 次用藥',
     '{0} doses': '{0} 次用藥',
@@ -2446,6 +2449,8 @@ const zh: Record<string, string> = {
     'A source’s name, such as PubChem, is no longer split across two lines; it moves to the next line whole.': '來源名稱（比如 PubChem）不會再被拆成兩行，放不下時整個換到下一行。',
     'On a phone, the intro now suggests adding the site to the Home Screen, right after the language.': '在手機上，導覽選完語言後就會建議把本站加入主畫面。',
     'Opened from the Home Screen on an iPad, the app no longer slips down and leaves an empty band at the top.': '從主畫面打開時，iPad 上的應用程式不會再往下滑，頂部也不會再留出一大塊空白',
+    'Overview opens on the last 30 days.': '概覽預設顯示過去 30 天',
+    'Numbers that change on screen across the site now roll up or down to the new value with a small bounce: the dose ruler as you drag it, tolerance, HRT levels, chart readings, times, calculators and counts. A unit after a number slides over as the number gets longer or shorter.': '全站會變化的數字現在都會上下滾動到新的值並輕輕彈一下，包括拖動中的劑量尺、耐受性、HRT 水平、圖表讀數、時間、計算器和計數，數字變長或變短時後面的單位會順勢滑過去',
     'Pulling the page down at the top no longer drags it away from the sidebar; it stays put.': '在頁面頂部往下拉時，頁面不會再被拖離側邊欄，會穩穩停在原處',
 
     // PsychonautWiki Journal’s other features: the dose form, places, calendar and map, Safer use
