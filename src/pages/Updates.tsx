@@ -15,6 +15,10 @@ interface Day {
 
 const days = (): Day[] => [
     {
+        date: '2026-12-12',
+        lines: [tr('The name Oyama Journal beside the logo in the sidebar is larger.'), tr('The Christmas snow in the title bar carries on where it was when you go to another page, instead of starting its fall again.'), tr('Going back to a page puts it where you had scrolled it to, instead of at its top.'), tr('Opening the site, or the app on your Home Screen, now starts on the journal instead of search once you keep a journal here.'), tr('On Overview, each substance is a card, two to a row: when it was last used, its sessions as a big number and as a row of dots, and its tolerance now as a ring.'), tr('On Overview, the choice of 30 days, 12 months or All sits on the line of the Sessions heading, and weight is at the bottom with its chart over the same range.')],
+    },
+    {
         date: '2026-12-11',
         lines: [tr('Overview opens on the last 30 days.'), tr('Numbers that change on screen across the site now roll up or down to the new value with a small bounce: the dose ruler as you drag it, tolerance, HRT levels, chart readings, times, calculators and counts. A unit after a number slides over as the number gets longer or shorter.')],
     },
