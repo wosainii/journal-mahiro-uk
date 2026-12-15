@@ -1,5 +1,7 @@
 import { Roll } from '../components/RollText';
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import Smooth from '../components/Smooth';
+import { useSplit } from '../hooks/useWide';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { sessionEnd, sessionOver } from '../lib/advice';
 import { loadCombos, loadDetail, type ComboMatrix, type Detail, type IndexEntry, convertAmount, doseText, fmtDose, unitText, nameOf as shownName } from '../lib/data';
 import { wordingOf } from '../lib/wording';
@@ -40,8 +42,9 @@ import { ShareNight } from '../components/ShareNight';
 import { ProductForm } from '../components/ProductForm';
 import { LimitEditor, ParacetamolLine, PatternNotes } from '../components/JournalNotes';
 import { Link } from '../components/Link';
-import PageHeader, { PAGE_COLUMN, WIDE_COLUMN, headerAction, headerActionAccent } from '../components/PageHeader';
+import PageHeader, { WIDE_COLUMN, headerAction, headerActionAccent } from '../components/PageHeader';
 import Segmented from '../components/Segmented';
+import IconPick from '../components/IconPick';
 import Tabs, { useSwitchAnimation } from '../components/Tabs';
 import { StackedBars, type Bucket } from '../components/StackedBars';
 import { Odometer } from '../components/Odometer';
@@ -449,7 +452,11 @@ export const substancesOf = (s: Session) => [...new Set(s.ingestions.map(i => i.
 const nameOf = (x: string, s: Session | Ingestion[], byId: Map<string, IndexEntry>) =>
     (byId.get(x) && shownName(byId.get(x)!)) ?? (Array.isArray(s) ? s : s.ingestions).find(i => i.substance === x)?.name ?? x;
 
-function SessionRow({ s, data, byId, now }: { s: Session; data: JournalData; byId: Map<string, IndexEntry>; now?: number }) {
+function SessionRow({ s, data, byId, now, selected, chosen }: { s: Session; data: JournalData; byId: Map<string, IndexEntry>; now?: number; selected?: boolean; chosen?: boolean }) {
+    // Side by side, a session opens beside the list rather than sliding in
+    // over it, and choosing another while one is open replaces it rather
+    // than stacking up.
+    const split = useSplit();
     const meta = data.meta?.[s.id] ?? {};
     const subs = substancesOf(s);
     const what = andList(subs.map(x => nameOf(x, s, byId)));
@@ -461,7 +468,10 @@ function SessionRow({ s, data, byId, now }: { s: Session; data: JournalData; byI
     return (
         <Link
             to={{ page: 'journal', session: s.id }}
-            className={`w-full min-h-16 flex items-center gap-3 py-3 text-start no-underline ${rowBleed}`}
+            move={split ? 'none' : undefined}
+            replace={split && !!chosen}
+            aria-current={selected ? 'page' : undefined}
+            className={`relative w-full min-h-16 flex items-center gap-3 py-3 text-start no-underline ${rowBleed} ${selected ? 'hover:!bg-transparent' : ''}`}
             style={{ '--divider-inset': '2.75rem' } as CSSProperties}
         >
             <SessionMark colors={subs.map(x => colorOf(data, x))} />
@@ -555,9 +565,13 @@ export function Journal({
     view?: JournalView;
     substance?: string;
 }) {
+    // With room for both, the Log tab is the sessions and the one chosen side
+    // by side, as Mail is: a session opened there is the Log with it chosen.
+    const split = useSplit();
+    const look = useJournalLook();
     if (substance) return <SubstanceHistory id={substance} byId={byId} />;
-    if (session) return <SessionPage id={session} index={index} byId={byId} />;
-    return <JournalHome index={index} byId={byId} view={view} />;
+    if (session && !(split && look === 'list')) return <SessionPage id={session} index={index} byId={byId} />;
+    return <JournalHome index={index} byId={byId} view={session ? 'log' : view} selected={session} />;
 }
 
 const JOURNAL_TAB_ORDER = ['overview', 'log', 'tolerance', 'weight', 'levels'] as const;
@@ -569,7 +583,8 @@ const JOURNAL_TABS = [
     { id: 'levels', label: 'Levels' },
 ] as const;
 
-function JournalHome({ index, byId, view }: { index: IndexEntry[] | null; byId: Map<string, IndexEntry>; view?: JournalView }) {
+function JournalHome({ index, byId, view, selected }: { index: IndexEntry[] | null; byId: Map<string, IndexEntry>; view?: JournalView; selected?: string }) {
+    const split = useSplit();
     const { data, add } = useJournal();
     const saveDose = useSaveDose();
     const now = useNow();
@@ -757,24 +772,31 @@ function JournalHome({ index, byId, view }: { index: IndexEntry[] | null; byId: 
                         )
                     ) : (
                         <>
-                            {/* The sessions as a list, on a calendar, or on a map. */}
-                            <div className="mb-5">
-                                <Segmented
-                                    aria-label={tr('Show sessions as')}
-                                    options={[
-                                        { id: 'list', label: tr('List') },
-                                        { id: 'calendar', label: tr('Calendar', undefined, 'sessions') },
-                                        { id: 'map', label: tr('Map') },
-                                    ]}
-                                    value={look}
-                                    onChange={setJournalLook}
-                                />
-                            </div>
-
                             {/* Below the session going on, which comes first. */}
                             <PatternNotes byId={byId} now={now} />
                             <KeepNote />
 
+                            {/* The heading's line carries how the sessions are shown, at its
+                                end, drawn as one icon that opens out into the three. */}
+                            <div className="-mt-2 mb-1 flex items-center justify-between gap-3">
+                                <h2 className="group-heading">{onlyStarred ? tr('Favourites') : tr('Sessions')}</h2>
+                                <IconPick
+                                    label={tr('Show sessions as')}
+                                    options={[
+                                        { id: 'list', glyph: 'list', label: tr('List') },
+                                        { id: 'calendar', glyph: 'calendar', label: tr('Calendar', undefined, 'sessions') },
+                                        { id: 'map', glyph: 'map', label: tr('Map') },
+                                    ]}
+                                    value={look}
+                                    onChange={setJournalLook}
+                                    className="-me-2 -my-2"
+                                />
+                            </div>
+
+                            {split && look === 'list' && previous.length > 0 ? (
+                                <LogPanes years={years} heading={(k, y) => (k === 0 && (y === thisYear || years.size === 1) ? '' : String(y))} data={data} byId={byId} index={index} selected={selected} />
+                            ) : (
+                            <Smooth>
                             {look === 'calendar' && previous.length > 0 ? (
                                 <JournalCalendar
                                     sessions={previous}
@@ -790,9 +812,8 @@ function JournalHome({ index, byId, view }: { index: IndexEntry[] | null; byId: 
                             ) : previous.length > 0 ? (
                                 [...years.entries()].map(([y, list], k) => (
                                     <section key={y} className="mb-8">
-                                        <h2 className="group-heading mb-1">
-                                            {k === 0 && (y === thisYear || years.size === 1) ? (onlyStarred ? tr('Favourites') : tr('Sessions')) : String(y)}
-                                        </h2>
+                                        {/* This year's sit under the heading above. */}
+                                        {!(k === 0 && (y === thisYear || years.size === 1)) && <h2 className="group-heading mb-1">{y}</h2>}
                                         <div className="settings-section">
                                             {list.map(s => (
                                                 <SessionRow key={s.id} s={s} data={data} byId={byId} />
@@ -803,6 +824,8 @@ function JournalHome({ index, byId, view }: { index: IndexEntry[] | null; byId: 
                             ) : onlyStarred ? (
                                 <p className={`text-sm ${muted}`}>{tr('No favourites yet. Tap the heart on a session to add it here.')}</p>
                             ) : null}
+                            </Smooth>
+                            )}
                         </>
                     )}
                 </div>
@@ -813,7 +836,79 @@ function JournalHome({ index, byId, view }: { index: IndexEntry[] | null; byId: 
 
 /* ── one session ────────────────────────────────────────────────────── */
 
-function SessionPage({ id, index, byId }: { id: string; index: IndexEntry[] | null; byId: Map<string, IndexEntry> }) {
+/** The Log on a wide screen: the sessions in a column on the left, the one
+ *  chosen on the right, scrolling on its own under the journal's title. The
+ *  chosen row's fill glides to the next one chosen, and coming to the Log the
+ *  list narrows from the whole column into its own, all on the spring. */
+function LogPanes({
+    years,
+    heading,
+    data,
+    byId,
+    index,
+    selected,
+}: {
+    years: Map<number, Session[]>;
+    heading: (k: number, y: number) => string;
+    data: JournalData;
+    byId: Map<string, IndexEntry>;
+    index: IndexEntry[] | null;
+    selected?: string;
+}) {
+    const all = [...years.values()].flat();
+    const open = selected ? all.find(x => x.id === selected || x.ingestions.some(i => i.id === selected))?.id : undefined;
+    const left = useRef<HTMLDivElement>(null);
+    const [fill, setFill] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
+    useLayoutEffect(() => {
+        const box = left.current;
+        if (!box) return;
+        const measure = () => {
+            const row = box.querySelector<HTMLElement>('[aria-current="page"]');
+            if (!row) return setFill(null);
+            const a = box.getBoundingClientRect();
+            const r = row.getBoundingClientRect();
+            setFill({ top: r.top - a.top, left: r.left - a.left, width: r.width, height: r.height });
+        };
+        measure();
+        const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+        ro?.observe(box);
+        return () => ro?.disconnect();
+    }, [open, years]);
+    return (
+        <div className="flex items-start">
+            <div ref={left} className="relative w-[19rem] shrink-0 pe-5">
+                {fill && (
+                    <div
+                        aria-hidden="true"
+                        className="log-fill pointer-events-none absolute rounded-[var(--radius-md)] bg-[var(--surface-muted)]"
+                        style={{ top: fill.top, left: fill.left, width: fill.width, height: fill.height }}
+                    />
+                )}
+                {[...years.entries()].map(([y, list], k) => (
+                    <section key={y} className="relative mb-8">
+                        {heading(k, y) && <h2 className="group-heading mb-1">{heading(k, y)}</h2>}
+                        <div className="settings-section">
+                            {list.map(s => (
+                                <SessionRow key={s.id} s={s} data={data} byId={byId} selected={s.id === open} chosen={!!open} />
+                            ))}
+                        </div>
+                    </section>
+                ))}
+            </div>
+            <div className="sticky top-[var(--page-bar-h,0px)] h-[calc(100dvh-var(--page-bar-h,0px))] min-w-0 flex-1 overflow-y-auto overscroll-contain scrollbar-hide border-s-(length:--hairline) border-[var(--border)]">
+                {open ? (
+                    <SessionPage key={open} id={open} index={index} byId={byId} pane />
+                ) : (
+                    <div className={`flex h-2/3 items-center justify-center px-8 text-center text-sm ${muted}`}>{tr('Choose a session on the left to see it here')}</div>
+                )}
+            </div>
+        </div>
+    );
+}
+
+function SessionPage({ id, index, byId, pane }: { id: string; index: IndexEntry[] | null; byId: Map<string, IndexEntry>; pane?: boolean }) {
+    // In the Log's right-hand pane: its own column, no way back, no title-bar lights.
+    const column = pane ? 'w-full px-8' : WIDE_COLUMN;
     const { data, add, setMeta } = useJournal();
     const saveDose = useSaveDose();
     const nowOn = useFeature('now');
@@ -868,8 +963,8 @@ function SessionPage({ id, index, byId }: { id: string; index: IndexEntry[] | nu
     if (!s)
         return (
             <>
-                <PageHeader title={tr('Session')} backTo />
-                <div className={`${PAGE_COLUMN} py-8 text-sm ${muted}`}>{tr('This session no longer exists.')}</div>
+                <PageHeader title={tr('Session')} backTo={!pane} inPane={pane} columnClassName={column} />
+                <div className={`${column} py-8 text-sm ${muted}`}>{tr('This session no longer exists.')}</div>
             </>
         );
 
@@ -967,11 +1062,13 @@ function SessionPage({ id, index, byId }: { id: string; index: IndexEntry[] | nu
     ]);
 
     return (
-        <div className="md:pb-32">
+        <div className={pane ? 'pb-16' : 'md:pb-32'}>
             <PageHeader
+                columnClassName={column}
+                inPane={pane}
                 title={meta.title || dayLabel(s.start)}
                 subtitle={`${meta.title ? `${shortDate(s.start)}, ` : ''}${clock(s.start)}${s.end - s.start > 60_000 ? `–${clock(s.end)}` : ''}`}
-                backTo
+                backTo={!pane}
                 actions={
                     <>
                         {/* On a phone the heart alone, as a substance's Save is, so
@@ -1002,7 +1099,7 @@ function SessionPage({ id, index, byId }: { id: string; index: IndexEntry[] | nu
                     </>
                 }
             />
-            <div className={`${PAGE_COLUMN} pb-10`}>
+            <div className={`${column} pb-10`}>
                 <div className="disclosure disclosure-bleed" data-open={adding} {...(adding ? {} : { inert: '' })}>
                     <div className="disclosure-inner">
                         {adding && product && (
@@ -1048,19 +1145,22 @@ function SessionPage({ id, index, byId }: { id: string; index: IndexEntry[] | nu
                     </div>
                 </div>
 
-                <input
-                    className={`input-base w-full mb-4 text-base font-medium ${meta.title ? 'is-inked' : ''}`}
-                    placeholder={tr('Name this session')}
-                    aria-label={tr('Session name')}
-                    value={meta.title ?? ''}
-                    onChange={e => setMeta(s.id, { title: e.target.value })}
-                />
-                <PlaceField
-                    place={meta.place}
-                    lat={meta.lat}
-                    lon={meta.lon}
-                    onChange={p => setMeta(s.id, p)}
-                />
+                {/* Name and place as one block: two rules of the same width, close together. */}
+                <div className="mb-6">
+                    <input
+                        className={`input-base w-full text-[1.0625rem] font-medium ${meta.title ? 'is-inked' : ''}`}
+                        placeholder={tr('Name this session')}
+                        aria-label={tr('Session name')}
+                        value={meta.title ?? ''}
+                        onChange={e => setMeta(s.id, { title: e.target.value })}
+                    />
+                    <PlaceField
+                        place={meta.place}
+                        lat={meta.lat}
+                        lon={meta.lon}
+                        onChange={p => setMeta(s.id, p)}
+                    />
+                </div>
 
                 {/* The night itself first: drawn large, and over the whole screen on a tap. */}
                 <SessionChartLarge doses={chartDoses(s, details, color)} now={now} title={meta.title || dayLabel(s.start)} marks={felt}>
@@ -1511,6 +1611,7 @@ function SubstanceHistory({ id, byId }: { id: string; byId: Map<string, IndexEnt
     return (
         <div className="md:pb-32">
             <PageHeader
+                columnClassName={WIDE_COLUMN}
                 title={name}
                 subtitle={doses.length === 1 ? tr('1 dose') : tr('{0} doses', { 0: doses.length })}
                 backTo
@@ -1523,7 +1624,7 @@ function SubstanceHistory({ id, byId }: { id: string; byId: Map<string, IndexEnt
                     ) : undefined
                 }
             />
-            <div className={`${PAGE_COLUMN} pb-10`}>
+            <div className={`${WIDE_COLUMN} pb-10`}>
                 {doses.length === 0 ? (
                     <>
                         <p className={`text-sm ${muted} mb-8`}>{tr('Nothing logged for {0}.', { 0: name })}</p>
@@ -1531,20 +1632,30 @@ function SubstanceHistory({ id, byId }: { id: string; byId: Map<string, IndexEnt
                     </>
                 ) : (
                     <>
-                        <div className="grid grid-cols-3 gap-3 mb-8">
-                            {[
+                        {(() => {
+                            const figures = [
                                 [since(doses[0].time, now), tr('since last dose')],
                                 [sameUnit && amounts.length ? `${fmtDose(total)} ${sameUnit}` : String(sessions.length), sameUnit && amounts.length ? tr('in all') : tr('sessions')],
                                 [sameUnit && amounts.length ? `${fmtDose(total / amounts.length)} ${sameUnit}` : String(doses.length), sameUnit && amounts.length ? tr('on average') : tr('doses')],
-                            ].map(([v, l]) => (
-                                <div key={l}>
-                                    <div className="font-display font-light text-[1.5rem] leading-tight tracking-[-0.02em] tabular-nums text-[var(--text)]">
-                                        <Roll text={v} />
-                                    </div>
-                                    <div className={`mt-0.5 text-xs ${muted}`}>{l}</div>
+                            ];
+                            // On a phone the three share one line, each as wide as its
+                            // figure: when together they're too long for it at full size
+                            // ("4 小時 15 分鐘" beside "3300 mg"), all three come down a step.
+                            const ems = figures.reduce((n, [v]) => n + [...v].reduce((m, ch) => m + (/[\u3000-\u9fff]/.test(ch) ? 1 : 0.56), 0), 0);
+                            const size = ems > 12.5 ? 'max-sm:text-[1.25rem]' : '';
+                            return (
+                                <div className="mb-8 flex flex-wrap justify-between gap-x-4 gap-y-4 sm:grid sm:grid-cols-3 sm:gap-3">
+                                    {figures.map(([v, l]) => (
+                                        <div key={l}>
+                                            <div className={`whitespace-nowrap font-display font-light text-[1.5rem] ${size} leading-tight tracking-[-0.02em] tabular-nums text-[var(--text)]`}>
+                                                <Roll text={v} />
+                                            </div>
+                                            <div className={`mt-0.5 text-xs ${muted}`}>{l}</div>
+                                        </div>
+                                    ))}
                                 </div>
-                            ))}
-                        </div>
+                            );
+                        })()}
 
                         <LimitEditor id={id} unit={sameUnit ?? undefined} />
 

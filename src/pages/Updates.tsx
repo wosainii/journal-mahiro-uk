@@ -15,8 +15,12 @@ interface Day {
 
 const days = (): Day[] => [
     {
+        date: '2026-12-15',
+        lines: [tr('On a phone, the three figures at the top of a substance’s history no longer run into each other when the time since the last dose is long.'), tr('On a session’s page, the name and place fields are the same width and sit closer together, with the pin at the start of the place and Pin location on its line.'), tr('In the Log tab, List, Calendar and Map now sit in one drawn icon at the end of the Sessions heading, which opens out into the three when pressed.'), tr('On an iPad held sideways or a computer, the Log tab shows the sessions on the left and the one you choose on the right, and the session page and a substance’s history are as wide as the rest of the journal.'), tr('In Chinese, the doses of a controlled substance can be shown after ticking a disclaimer on its page, and hidden again in Settings.'), tr('Whatever moves or changes size across the site now settles on one smooth, slowing curve: tab underlines and range chips, switches, folds and the sidebar. Lists that change, such as the log between list, calendar and map, and search results, ease to their new height instead of jumping.'), tr('On a narrow phone, the times under Duration and the reading over its chart no longer run past the edge of the screen.')],
+    },
+    {
         date: '2026-12-14',
-        lines: [tr('On a wide screen, the journal is wider, and Overview shows the substance cards three to a row.'), tr('On a wide screen, the Tolerance tab lists the substances on the left and shows the one you pick on the right, and its percentage appears once.')],
+        lines: [tr('On a wide screen, the journal is wider, and Overview shows the substance cards three to a row.'), tr('On a wide screen, the Tolerance tab lists the substances on the left and shows the one you pick on the right, and its percentage appears once.'), tr('A journal exported from PsyLog can be imported in Settings, Data, Import a journal. In PsyLog and PsychonautWiki Journal files, the ratings, how full the stomach was, and doses in the newer Journal’s own units now come through too.'), tr('Pregabalin’s page has a warning from a reader’s letter: after long-term overdosing, they had seizures at doses that were not very large, the last of them leaving seven stitches in their face.')],
     },
     {
         date: '2026-12-13',
