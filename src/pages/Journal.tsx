@@ -2,6 +2,7 @@ import { Roll } from '../components/RollText';
 import Smooth from '../components/Smooth';
 import { useSplit } from '../hooks/useWide';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useKept } from '../lib/spring';
 import { sessionEnd, sessionOver } from '../lib/advice';
 import { loadCombos, loadDetail, type ComboMatrix, type Detail, type IndexEntry, convertAmount, doseText, fmtDose, unitText, nameOf as shownName } from '../lib/data';
 import { wordingOf } from '../lib/wording';
@@ -37,6 +38,8 @@ import { IngestionForm } from '../components/IngestionForm';
 import { DoseLink } from '../components/DoseLink';
 import { useFeature } from '../lib/features';
 import type { JournalView } from '../lib/routes';
+import { SHORTER, SubstanceInterval, dayNumber } from '../components/UsageTrend';
+import { trendOf } from '../lib/intervals';
 import { JournalOverview, OverviewWeight } from '../components/JournalOverview';
 import { ShareNight } from '../components/ShareNight';
 import { ProductForm } from '../components/ProductForm';
@@ -241,6 +244,7 @@ function DoseRow({
     status?: { phase: string; end: number; over: boolean };
 }) {
     const { remove } = useJournal();
+    const openKept = useKept(open);
     const saveDose = useSaveDose();
     const { remove: removeOther } = useOthers();
     const entry = byId.get(i.substance);
@@ -278,7 +282,7 @@ function DoseRow({
             </button>
             <div className="disclosure disclosure-bleed" data-open={open} {...(open ? {} : { inert: '' })}>
                 <div className="disclosure-inner">
-                    {open && (
+                    {openKept && (
                         <div className="pt-3 pb-5">
                             <IngestionForm
                                 index={index}
@@ -594,6 +598,7 @@ function JournalHome({ index, byId, view, selected }: { index: IndexEntry[] | nu
     const [prefill] = useState<Prefill | null>(() => peekPrefill());
     useEffect(() => clearPrefill(), []);
     const [adding, setAdding] = useState(!!prefill);
+    const addingKept = useKept(adding);
     // The form for a product with several ingredients, in the dose form's
     // place: true, or the id of the one to open on (a liquid the form offered).
     const [product, setProduct] = useState<boolean | string>(false);
@@ -655,8 +660,29 @@ function JournalHome({ index, byId, view, selected }: { index: IndexEntry[] | nu
     );
     const tab = view ?? 'overview';
     const anim = useSwitchAnimation(tab, JOURNAL_TAB_ORDER);
+    // The Log as two panes ends flush with the bottom of the window: room
+    // left under it pushed the right pane up off its place at the page's end.
+    const paned = split && tab === 'log' && look === 'list' && previous.length > 0;
+    /* The heading's line carries how the sessions are shown, at its
+       end, drawn as one icon that opens out into the three. */
+    const sessionsHead = (
+        <div className="-mt-2 mb-1 flex items-center justify-between gap-3">
+            <h2 className="group-heading">{onlyStarred ? tr('Favourites') : tr('Sessions')}</h2>
+            <IconPick
+                label={tr('Show sessions as')}
+                options={[
+                    { id: 'list', glyph: 'list', label: tr('List') },
+                    { id: 'calendar', glyph: 'calendar', label: tr('Calendar', undefined, 'sessions') },
+                    { id: 'map', glyph: 'map', label: tr('Map') },
+                ]}
+                value={look}
+                onChange={setJournalLook}
+                className="-me-2 -my-2"
+            />
+        </div>
+    );
     return (
-        <div className="md:pb-32">
+        <div className={paned ? '' : 'md:pb-32'}>
             <PageHeader
                 title={tr('Journal')}
                 backTo={fromLink}
@@ -692,7 +718,7 @@ function JournalHome({ index, byId, view, selected }: { index: IndexEntry[] | nu
                     </>
                 }
             />
-            <div className={`${WIDE_COLUMN} mt-3 pb-10`}>
+            <div className={`${WIDE_COLUMN} mt-3 ${paned ? '' : 'pb-10'}`}>
                 {/* Log and Stats are two panels of the page, so they are tabs
                     like Settings': a strip across the column, straight under
                     the title, that the form opening below never moves. */}
@@ -700,11 +726,11 @@ function JournalHome({ index, byId, view, selected }: { index: IndexEntry[] | nu
                     tabs={JOURNAL_TABS.filter(x => x.id !== 'levels' || levelsOn || view === 'levels').map(x => ({ ...x, label: tr(x.label, undefined, x.id === 'log' || x.id === 'overview' ? 'tab' : undefined) }))}
                     value={tab}
                     onChange={v => go(v === 'overview' ? { page: 'journal' } : { page: 'journal', view: v }, { replace: true })}
-                    className="mb-6"
+                    className={paned ? 'mb-3' : 'mb-6'}
                 />
                 <div className="disclosure disclosure-bleed" data-open={adding} {...(adding ? {} : { inert: '' })}>
                     <div className="disclosure-inner">
-                        {adding && product && (
+                        {addingKept && product && (
                             <div className="pb-8">
                                 <ProductForm
                                     index={index}
@@ -720,7 +746,7 @@ function JournalHome({ index, byId, view, selected }: { index: IndexEntry[] | nu
                                 />
                             </div>
                         )}
-                        {adding && !product && (
+                        {addingKept && !product && (
                             <div className="pb-8">
                                 <IngestionForm
                                     index={index}
@@ -776,25 +802,10 @@ function JournalHome({ index, byId, view, selected }: { index: IndexEntry[] | nu
                             <PatternNotes byId={byId} now={now} />
                             <KeepNote />
 
-                            {/* The heading's line carries how the sessions are shown, at its
-                                end, drawn as one icon that opens out into the three. */}
-                            <div className="-mt-2 mb-1 flex items-center justify-between gap-3">
-                                <h2 className="group-heading">{onlyStarred ? tr('Favourites') : tr('Sessions')}</h2>
-                                <IconPick
-                                    label={tr('Show sessions as')}
-                                    options={[
-                                        { id: 'list', glyph: 'list', label: tr('List') },
-                                        { id: 'calendar', glyph: 'calendar', label: tr('Calendar', undefined, 'sessions') },
-                                        { id: 'map', glyph: 'map', label: tr('Map') },
-                                    ]}
-                                    value={look}
-                                    onChange={setJournalLook}
-                                    className="-me-2 -my-2"
-                                />
-                            </div>
+                            {!paned && sessionsHead}
 
                             {split && look === 'list' && previous.length > 0 ? (
-                                <LogPanes years={years} heading={(k, y) => (k === 0 && (y === thisYear || years.size === 1) ? '' : String(y))} data={data} byId={byId} index={index} selected={selected} />
+                                <LogPanes head={sessionsHead} years={years} heading={(k, y) => (k === 0 && (y === thisYear || years.size === 1) ? '' : String(y))} data={data} byId={byId} index={index} selected={selected} />
                             ) : (
                             <Smooth>
                             {look === 'calendar' && previous.length > 0 ? (
@@ -841,6 +852,7 @@ function JournalHome({ index, byId, view, selected }: { index: IndexEntry[] | nu
  *  chosen row's fill glides to the next one chosen, and coming to the Log the
  *  list narrows from the whole column into its own, all on the spring. */
 function LogPanes({
+    head,
     years,
     heading,
     data,
@@ -848,6 +860,9 @@ function LogPanes({
     index,
     selected,
 }: {
+    /** The Sessions heading and its List, Calendar, Map pick, over the list
+     *  alone, so the chosen session starts level with it. */
+    head: React.ReactNode;
     years: Map<number, Session[]>;
     heading: (k: number, y: number) => string;
     data: JournalData;
@@ -874,9 +889,37 @@ function LogPanes({
         ro?.observe(box);
         return () => ro?.disconnect();
     }, [open, years]);
+    // The right pane runs from where it stands down to the bottom of the
+    // window, and no further: a whole window tall, its foot hung below the
+    // screen while the tabs were still in sight, and the end of a session
+    // couldn't be reached. It grows as the page scrolls up under the title.
+    const right = useRef<HTMLDivElement>(null);
+    useLayoutEffect(() => {
+        const pane = right.current;
+        const scroller = pane?.closest<HTMLElement>('.main-view');
+        if (!pane || !scroller) return;
+        const fit = () => {
+            const h = scroller.getBoundingClientRect().bottom - pane.getBoundingClientRect().top;
+            pane.style.height = `${Math.max(0, Math.round(h))}px`;
+        };
+        fit();
+        scroller.addEventListener('scroll', fit, { passive: true });
+        window.addEventListener('resize', fit);
+        // and when something above it opens or closes (the Log form).
+        const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
+        const page = scroller.querySelector(':scope > .flex-1');
+        if (page) ro?.observe(page);
+        ro?.observe(scroller);
+        return () => {
+            scroller.removeEventListener('scroll', fit);
+            window.removeEventListener('resize', fit);
+            ro?.disconnect();
+        };
+    }, []);
     return (
         <div className="flex items-start">
-            <div ref={left} className="relative w-[19rem] shrink-0 pe-5">
+            <div ref={left} className="relative w-[19rem] shrink-0 pe-5 pb-16">
+                <div className="mt-2">{head}</div>
                 {fill && (
                     <div
                         aria-hidden="true"
@@ -895,7 +938,7 @@ function LogPanes({
                     </section>
                 ))}
             </div>
-            <div className="sticky top-[var(--page-bar-h,0px)] h-[calc(100dvh-var(--page-bar-h,0px))] min-w-0 flex-1 overflow-y-auto overscroll-contain scrollbar-hide border-s-(length:--hairline) border-[var(--border)]">
+            <div ref={right} className="sticky top-[var(--page-bar-h,0px)] h-[calc(100dvh-var(--page-bar-h,0px))] min-w-0 flex-1 overflow-y-auto overscroll-none scrollbar-hide border-s-(length:--hairline) border-[var(--border)]">
                 {open ? (
                     <SessionPage key={open} id={open} index={index} byId={byId} pane />
                 ) : (
@@ -945,6 +988,7 @@ function SessionPage({ id, index, byId, pane }: { id: string; index: IndexEntry[
     const tolDetails = useDetails(before, byId);
     const [matrix, setMatrix] = useState<ComboMatrix>();
     const [adding, setAdding] = useState(false);
+    const addingKept = useKept(adding);
     // The form for a product with several ingredients, in the dose form's place.
     const [product, setProduct] = useState<boolean | string>(false);
     const [openRow, setOpenRow] = useState<string | null>(null);
@@ -1102,7 +1146,7 @@ function SessionPage({ id, index, byId, pane }: { id: string; index: IndexEntry[
             <div className={`${column} pb-10`}>
                 <div className="disclosure disclosure-bleed" data-open={adding} {...(adding ? {} : { inert: '' })}>
                     <div className="disclosure-inner">
-                        {adding && product && (
+                        {addingKept && product && (
                             <div className="pt-2 pb-8">
                                 <ProductForm
                                     index={index}
@@ -1120,7 +1164,7 @@ function SessionPage({ id, index, byId, pane }: { id: string; index: IndexEntry[
                                 />
                             </div>
                         )}
-                        {adding && !product && (
+                        {addingKept && !product && (
                             <div className="pt-2 pb-8">
                                 <IngestionForm
                                     index={index}
@@ -1145,33 +1189,13 @@ function SessionPage({ id, index, byId, pane }: { id: string; index: IndexEntry[
                     </div>
                 </div>
 
-                {/* Name and place as one block: two rules of the same width, close together. */}
-                <div className="mb-6">
-                    <input
-                        className={`input-base w-full text-[1.0625rem] font-medium ${meta.title ? 'is-inked' : ''}`}
-                        placeholder={tr('Name this session')}
-                        aria-label={tr('Session name')}
-                        value={meta.title ?? ''}
-                        onChange={e => setMeta(s.id, { title: e.target.value })}
-                    />
-                    <PlaceField
-                        place={meta.place}
-                        lat={meta.lat}
-                        lon={meta.lon}
-                        onChange={p => setMeta(s.id, p)}
-                    />
-                </div>
-
                 {/* The night itself first: drawn large, and over the whole screen on a tap. */}
                 <SessionChartLarge doses={chartDoses(s, details, color)} now={now} title={meta.title || dayLabel(s.start)} marks={felt}>
                     <AlcoholLine s={s} now={now} />
                     <ParacetamolLine doses={s.ingestions} now={now} />
                 </SessionChartLarge>
 
-                {/* How it felt along the way, marked on the chart above. */}
-                <Feelings s={s} sessions={sessions} live={live} />
-
-                {/* What was taken and the tolerance it leaves come next. */}
+                {/* What was taken comes right under the chart. */}
                 <section className="mt-8">
                     <h2 className="group-heading mb-1">{tr('Doses')}</h2>
                     <DoseList
@@ -1192,6 +1216,9 @@ function SessionPage({ id, index, byId, pane }: { id: string; index: IndexEntry[
                         <DoseList doses={ds} index={index} byId={byId} openRow={openRow} setOpenRow={setOpenRow} color={color} />
                     </section>
                 ))}
+
+                {/* How it felt along the way, marked on the chart above, after what was taken. */}
+                <Feelings s={s} sessions={sessions} live={live} />
 
                 <section className="mt-8">
                     <div className="flex items-center justify-between gap-3 mb-3">
@@ -1297,6 +1324,23 @@ function SessionPage({ id, index, byId, pane }: { id: string; index: IndexEntry[
                         </p>
                     </div>
                 )}
+
+                {/* Name and place as one block at the foot, above Delete: two rules of the same width, close together. */}
+                <div className="mt-8">
+                    <input
+                        className={`input-base w-full text-[1.0625rem] font-medium ${meta.title ? 'is-inked' : ''}`}
+                        placeholder={tr('Name this session')}
+                        aria-label={tr('Session name')}
+                        value={meta.title ?? ''}
+                        onChange={e => setMeta(s.id, { title: e.target.value })}
+                    />
+                    <PlaceField
+                        place={meta.place}
+                        lat={meta.lat}
+                        lon={meta.lon}
+                        onChange={p => setMeta(s.id, p)}
+                    />
+                </div>
 
                 <DeleteSession s={s} />
             </div>
@@ -1463,6 +1507,7 @@ function Stats({ byId, now }: { byId: Map<string, IndexEntry>; now: number }) {
         return m;
     }, [tolDoses, details, now]);
     const tolOf = (k: string) => levels.get(k) ?? levels.get(activeIngredientOf(k));
+    const gapsLately = useMemo(() => new Map(order.map(k => [k, trendOf(data.ingestions, k, now)])), [data.ingestions, order.join('|'), now]); // eslint-disable-line react-hooks/exhaustive-deps
 
     return (
         <div>
@@ -1519,6 +1564,15 @@ function Stats({ byId, now }: { byId: Map<string, IndexEntry>; now: number }) {
                                         <span className="min-w-0 flex-1">
                                             <span className={`block truncate text-sm font-medium transition-colors duration-300 ${b && !n ? muted : on}`}>{r.name}</span>
                                             <span className={`mt-0.5 block truncate text-xs ${muted}`}>{isZh() ? tr('Last {0}', { 0: ago(r.last, now, true) }) : ago(r.last, now, true)}</span>
+                                            {(() => {
+                                                // How often lately: the average gap of the last four weeks, in coral when clearly shorter than before.
+                                                const t = gapsLately.get(k);
+                                                return t?.recent != null ? (
+                                                    <span className={`mt-0.5 block truncate text-xs tabular-nums ${t.change === 'shorter' ? SHORTER : muted}`} title={tr('Interval, last 4 weeks')}>
+                                                        {tr('Every {0} days', { 0: dayNumber(t.recent) })}
+                                                    </span>
+                                                ) : null;
+                                            })()}
                                         </span>
                                         {pct !== null && <ToleranceRing pct={pct} />}
                                     </span>
@@ -1656,6 +1710,8 @@ function SubstanceHistory({ id, byId }: { id: string; byId: Map<string, IndexEnt
                                 </div>
                             );
                         })()}
+
+                        <SubstanceInterval id={id} now={now} />
 
                         <LimitEditor id={id} unit={sameUnit ?? undefined} />
 

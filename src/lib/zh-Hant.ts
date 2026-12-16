@@ -1042,6 +1042,7 @@ const zh: Record<string, string> = {
     'Chemical structures': '化學結構',
     'Source code': '原始碼',
     // pages/Updates.tsx
+    'Warnings sit on pale pink paper in broad slanted stripes, with a coral bar down the left.': '警告框改成淡粉色的斜條紋底，左邊一道珊瑚色豎條',
     'The HRT tab is no longer in the journal, and HRT files can no longer be imported. What was logged there stays saved in your journal and its exports.': '日誌不再有 HRT 分頁，也不再能匯入 HRT 檔案。之前在那裡記下的內容仍保存在您的日誌和匯出檔案裡。',
     'In the calendar, each day\'s dots sit overlapped and spread apart when you point at the day with a mouse, and the grey fill behind it glides from day to day as you move along the month, and unfolds downward to list what was taken that day.': '在日曆裡，每天的圓點疊在一起，用滑鼠指著那天時會散開，後面的灰色底塊會隨著你在日期之間移動而滑過去，再往下展開列出那天用了什麼',
     'The name Oyama Journal beside the logo in the sidebar is larger.': '側邊欄標誌旁的 Oyama Journal 字樣變大了',
@@ -2421,7 +2422,12 @@ const zh: Record<string, string> = {
     'No session is pinned to a place yet. On a session’s page, Pin location records where you are.': '尚無記錄位置的場次，可在場次頁面點選「定位」記錄目前位置',
     'Not using alone': '陪同',
     'One spray is {0} mL.': '單噴體積 {0} mL',
+    'The site has a new round picture, with the cat ears touching its edge, and the app on your Home Screen has a new icon.': '網站換了新的圓形頭像，兩隻貓耳朵剛好碰到圓的邊緣，主畫面上的應用也換了新圖示',
     'On a phone, the three figures at the top of a substance’s history no longer run into each other when the time since the last dose is long.': '手機上，某物質用藥歷史頂部的三個數字在距上次用藥的時間較長時不再互相重疊',
+    'In the journal, a dose, a weighing or a drug level that is folded shut, and the Add form when closed, now fold away smoothly instead of disappearing at once.': '日誌裡收起一筆用藥、體重或血藥濃度紀錄，以及關閉新增表單時，現在會平順地收合，不再一下子消失',
+    'On an iPad held sideways or a computer, the session on the right of the Log tab now ends at the bottom of the screen, so its end can always be scrolled to, and it no longer slides up and leaves an empty space below at the end of a long list.': '在橫放的 iPad 或電腦上，紀錄分頁右側的場次現在到螢幕底部為止，總能捲動到它的結尾，列表很長時捲到底也不會再往上滑、在下方留出一塊空白',
+    'When you move along a chart, the time in its reading still rolls, but each roll is as quick as your movement, so it keeps up with the line instead of falling behind, and minutes go from 59 to 00 without passing through 60 to 90.': '在曲線圖上移動時，讀數裡的時間仍然滾動，但每次滾動跟著你移動的快慢變短，所以能跟上豎線，不會落在後面，分鐘數從 59 到 00 也不再經過 60 到 90',
+    'On a session’s page, Doses comes right under the chart and before Feelings, and the name and place fields sit at the bottom, above Delete this session.': '場次頁面的用藥紀錄移到曲線圖下方、感受紀錄之前，名稱和地點兩欄放在最下面，在刪除這個場次上方',
     'On a session’s page, the name and place fields are the same width and sit closer together, with the pin at the start of the place and Pin location on its line.': '場次頁面的名稱和地點兩欄現在等寬、靠得更近，定位圖示在地點前面，定位按鈕在同一行上',
     'Pin location': '定位',
     'Pinned': '已定位',
@@ -2543,6 +2549,22 @@ const zh: Record<string, string> = {
     'Shown on this device after the disclaimer was ticked. Turn this off to hide them again.': '勾選免責聲明後已在此裝置上顯示，關閉即重新隱藏',
     'In Chinese, the doses of a controlled substance can be shown after ticking a disclaimer on its page, and hidden again in Settings.': '中文介面下，列管物質的劑量可在其頁面勾選免責聲明後顯示，也可在「設定」中重新隱藏',
     'On a narrow phone, the times under Duration and the reading over its chart no longer run past the edge of the screen.': '在較窄的手機上，「持續時間」下的時間和曲線上的讀數不會再超出螢幕邊緣',
+    /* Usage intervals (components/UsageTrend.tsx). */
+    'Last 12 weeks': '近 12 週',
+    'Last 4 weeks': '近 4 週',
+    'Interval': '間隔',
+    'Interval shorter': '間隔變短',
+    'Interval longer': '間隔變長',
+    'Interval steady': '間隔持平',
+    'Interval, last 4 weeks': '近 4 週間隔',
+    'Interval before': '此前間隔',
+    'A week, last 4 weeks': '近 4 週週均',
+    'Uses a week, last 4 weeks': '近 4 週每週次數',
+    'Days between uses': '兩次使用之間的天數',
+    'Weekly amount': '每週用量',
+    'Uses a week': '每週次數',
+    'This week': '本週',
+    'On Overview, each substance card says how many days apart it was used over the last 4 weeks, in coral when that is clearly shorter than before. A substance’s history shows the days between uses and the amount each week over the last 12 weeks, both as lines.': '概覽的每張物質卡片會顯示近 4 週平均每幾天使用一次，明顯比之前頻繁時以珊瑚色標出，物質的歷史頁新增近 12 週的使用間隔和每週用量折線',
 };
 
 export default zh;
