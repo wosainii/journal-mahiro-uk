@@ -2425,6 +2425,7 @@ const zh: Record<string, string> = {
     'The site has a new round picture, with the cat ears touching its edge, and the app on your Home Screen has a new icon.': '網站換了新的圓形頭像，兩隻貓耳朵剛好碰到圓的邊緣，主畫面上的應用也換了新圖示',
     'On a phone, the three figures at the top of a substance’s history no longer run into each other when the time since the last dose is long.': '手機上，某物質用藥歷史頂部的三個數字在距上次用藥的時間較長時不再互相重疊',
     'In the journal, a dose, a weighing or a drug level that is folded shut, and the Add form when closed, now fold away smoothly instead of disappearing at once.': '日誌裡收起一筆用藥、體重或血藥濃度紀錄，以及關閉新增表單時，現在會平順地收合，不再一下子消失',
+    'In the journal, a substance that was sage green, sand yellow or olive is now mint green, pink or pale blue, and substances added from now on are given these colours too.': '日誌裡原本是灰綠、沙黃或橄欖色的物質，現在換成薄荷綠、櫻粉或淺藍，之後新加的物質也從這幾種顏色裡分配',
     'On an iPad held sideways or a computer, the session on the right of the Log tab now ends at the bottom of the screen, so its end can always be scrolled to, and it no longer slides up and leaves an empty space below at the end of a long list.': '在橫放的 iPad 或電腦上，紀錄分頁右側的場次現在到螢幕底部為止，總能捲動到它的結尾，列表很長時捲到底也不會再往上滑、在下方留出一塊空白',
     'When you move along a chart, the time in its reading still rolls, but each roll is as quick as your movement, so it keeps up with the line instead of falling behind, and minutes go from 59 to 00 without passing through 60 to 90.': '在曲線圖上移動時，讀數裡的時間仍然滾動，但每次滾動跟著你移動的快慢變短，所以能跟上豎線，不會落在後面，分鐘數從 59 到 00 也不再經過 60 到 90',
     'On a session’s page, Doses comes right under the chart and before Feelings, and the name and place fields sit at the bottom, above Delete this session.': '場次頁面的用藥紀錄移到曲線圖下方、感受紀錄之前，名稱和地點兩欄放在最下面，在刪除這個場次上方',
@@ -2560,11 +2561,15 @@ const zh: Record<string, string> = {
     'Interval before': '此前間隔',
     'A week, last 4 weeks': '近 4 週週均',
     'Uses a week, last 4 weeks': '近 4 週每週次數',
-    'Days between uses': '兩次使用之間的天數',
+    'Days between uses; press and slide along it to read each one': '兩次使用之間的天數；按住並沿線滑動可讀取每一次',
+    'Uses each week; press and slide along it to read each week': '每週次數；按住並沿線滑動可讀取每一週',
+    'Amount each week; press and slide along it to read each week': '每週用量；按住並沿線滑動可讀取每一週',
+    'since the use before': '距上一次使用',
     'Weekly amount': '每週用量',
     'Uses a week': '每週次數',
     'This week': '本週',
     'On Overview, each substance card says how many days apart it was used over the last 4 weeks, in coral when that is clearly shorter than before. A substance’s history shows the days between uses and the amount each week over the last 12 weeks, both as lines.': '概覽的每張物質卡片會顯示近 4 週平均每幾天使用一次，明顯比之前頻繁時以珊瑚色標出，物質的歷史頁新增近 12 週的使用間隔和每週用量折線',
+    'A substance’s Interval and weekly charts are drawn at the size of the page, as smooth lines that start where its uses do. A press and a slide along them reads each use or week.': '物質歷史頁的「間隔」和每週圖表改為按頁面寬度繪製，以平滑曲線從首次使用處開始，按住並沿線滑動可讀取每一次使用或每一週',
 };
 
 export default zh;
