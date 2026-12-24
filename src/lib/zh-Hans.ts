@@ -443,6 +443,9 @@ const zh: Record<string, string> = {
     'Together they can cause serotonin syndrome: fever, shaking, confusion and a racing heart. It can kill.': '并用可能引发血清素症候群：发烧、颤抖、意识混乱与心跳加速，可能致命。',
     'The MAOI stops the body clearing the other one, and blood pressure can climb to a dangerous level.': 'MAOI 会让身体无法代谢另一种药，血压可能升到危险的程度。',
     'Both widen blood vessels. Together blood pressure can fall far enough to faint, or to cause a heart attack or stroke.': '两者都会扩张血管，并用时血压可能降到昏倒，甚至引发心肌梗死或中风。',
+    'One takes the other’s place on the opioid receptors without switching them on, so it undoes the opioid instead of adding to it: this is what reverses an overdose. It can bring on sudden withdrawal, and it can wear off while the opioid is still in the body, so slow breathing can come back. Taking more opioid to get past the block is how people overdose.': '其中一种会占住鸦片类受体却不启动它，所以是解除另一种的作用，而不是叠加：过量时就是靠这个逆转的。它可能引发急性戒断，也可能在鸦片类药物还留在体内时先退去，呼吸可能再次变慢。为了盖过阻断而加大鸦片类药物的剂量，正是过量的常见原因。',
+    'One takes the other’s place at the benzodiazepine site without switching it on, so it reverses the sedation instead of adding to it. In someone who takes benzodiazepines regularly it can bring on withdrawal and seizures, and it wears off first, so the sedation can come back.': '其中一种会占住苯二氮平类的结合位置却不启动它，所以是逆转镇静，而不是叠加。对长期服用苯二氮平类药物的人，可能引发戒断与癫痫发作；它也会先退去，镇静作用可能再回来。',
+    'It blocks one kind of receptor and does nothing else there, so it isn’t known to change how the other one works.': '它只阻断一种受体，不做别的，因此没有已知会改变另一种的作用。',
     'With alcohol it causes flushing, vomiting, a pounding heart and a sharp fall in blood pressure.': '与酒精并用会引起脸红、呕吐、心悸与血压骤降。',
     'Both change the heart’s rhythm in the same way. Together they can bring on a dangerous irregular heartbeat.': '两者都会以同样的方式影响心律（QT 间期），并用可能引发危险的心律不齐。',
     'The painkiller keeps lithium in the body, and lithium can build up to a poisonous level.': '这种止痛药会让锂留在体内，锂可能累积到中毒的浓度。',
@@ -1044,6 +1047,8 @@ const zh: Record<string, string> = {
     'Summaries': '摘要',
     'Chemical structures': '化学结构',
     'Source code': '源代码',
+    'Try our Android version': '尝试我们的 Android 版本',
+    'Download APK': '下载 APK',
     // pages/Updates.tsx
     'Warnings sit on pale pink paper in broad slanted stripes, with a coral bar down the left.': '警告框改成淡粉色的斜条纹底，左边一道珊瑚色竖条',
     'The HRT tab is no longer in the journal, and HRT files can no longer be imported. What was logged there stays saved in your journal and its exports.': '日志不再有 HRT 标签页，也不再能导入 HRT 文件。之前在那里记下的内容仍保存在您的日志和导出文件里。',
@@ -2574,6 +2579,22 @@ const zh: Record<string, string> = {
     'This week': '本周',
     'On Overview, each substance card says how many days apart it was used over the last 4 weeks, in coral when that is clearly shorter than before. A substance’s history shows the days between uses and the amount each week over the last 12 weeks, both as lines.': '概览的每张物质卡片会显示近 4 周平均每几天使用一次，明显比之前频繁时以珊瑚色标出，物质的历史页新增近 12 周的使用间隔和每周用量折线',
     'A substance’s Interval and weekly charts are drawn at the size of the page, as smooth lines that start where its uses do. A press and a slide along them reads each use or week.': '物质历史页的“间隔”和每周图表改为按页面宽度绘制，以平滑曲线从首次使用处开始，按住并沿线滑动可读取每一次使用或每一周',
+    // pages/Updates.tsx
+    'On his birthday, a button under the search field opens Hu Jintao’s page. A search for Hu Jintao, 胡锦涛 or hjt finds it too, with his portrait, his life and the offices he held, and on the day pixel balloons rise up the page as it opens, and a cake beside the heart says happy birthday.': '他生日这天，搜索框下方会有一个按钮打开胡锦涛的页面。搜索“胡锦涛”“Hu Jintao”或“hjt”也能找到，页面有他的肖像、生平和任职，生日当天打开页面会有像素气球飘上去，爱心旁还有一个蛋糕，点一下会说生日快乐',
+    // pages/Home.tsx, pages/Hujintao.tsx
+    'Today is {0}’s birthday': '今天是{0}的生日',
+    'Happy birthday': '生日快乐',
+    'Happy birthday, {0}': '{0}，生日快乐',
+    '寻寻’s and Hu Jintao’s pages have a Share button, as a substance’s page does.': '寻寻和胡锦涛的页面和物质页一样有了分享按钮',
+    'Memantine’s page has a warning that it commonly causes dizziness, from its FDA label.': '美金刚的页面加上了一条警告：它很容易引起头晕，出自美国 FDA 药品说明书',
+    'There is an Android version to try: Settings, About, has the link to download it.': '可以试试我们的 Android 版本了，下载链接在“设置”的“关于”里',
+    'On Overview, the chart’s bars are slimmer.': '概览图表的长条变细了',
+    'On Overview, switching between 30 days, 12 months and All is smooth on a phone: the dots no longer make it stutter.': '在手机上切换概览的 30 天、12 个月和全部变得流畅，圆点滑动时不再卡顿',
+    'On Overview, when you switch between 30 days, 12 months and All, each substance’s dots glide to their new places and the card eases to its new height, instead of jumping between one row and two.': '在概览切换 30 天、12 个月和全部时，每张物质卡片的圆点会滑到新的位置，卡片也平滑过渡到新的高度，不再在一行和两行之间突然跳动',
+    'Opening the site, or the app on your Home Screen, now shows its picture over a small curve that writes itself until the first page is ready, instead of a blank page. With a lock or a plain name on, only the curve shows.': '打开网站或主屏幕上的应用时，第一页准备好之前会显示网站头像和一条逐渐画出的小曲线，不再是一片空白；开启锁定或伪装时只显示曲线',
+    '3,4-MD-PCPy, also written MDPCPY, has a page: a new dissociative, with the dose, the times and the binding figures FreeODwiki gives it, and a note at every turn that the reports behind them are few.': '3,4-MD-PCPy（也写作 MDPCPY）有了自己的页面：一种新的解离剂，剂量、时长与受体结合数据都来自 FreeODwiki，页面上也逐处说明这些数据背后的报告极少',
+    'Amantadine’s page has the same warning about dizziness, from its FDA label.': '金刚烷胺的页面也加上了同样的头晕警告，出自美国 FDA 药品说明书',
+    'Hu Jintao’s page has a lollipop to give him beside what else he’s called, as 寻寻’s does, one a day, with its own count.': '胡锦涛的页面和寻寻的一样，在别名旁边有一根棒棒糖可以送给他，每天一根，单独计数',
 };
 
 export default zh;
